@@ -42,12 +42,13 @@ const TripStore = (() => {
   }
 
   async function load(db) {
-    let trips, rates, active, dark;
+    let trips, rates, active, dark, calendar;
     await transaction(db, stores, 'readonly', s => {
       trips = s.trips.getAll();
       rates = s.rates.getAll();
       active = s.appstate.get('activeTrip');
       dark = s.appstate.get('darkMode');
+      calendar = s.appstate.get('calendarMode');
     });
     const byTrip = new Map(rates.result.map(row => [row.tripId, row]));
     const loaded = trips.result.map(trip => {
@@ -60,7 +61,7 @@ const TripStore = (() => {
         customCurrencyMeta: saved?.customCurrencyMeta ?? trip.customCurrencyMeta ?? {}};
     });
     const activeTrip = loaded.some(t => t.id === active.result?.value) ? active.result.value : null;
-    return {trips: loaded, activeTrip, darkMode: !!dark.result?.value};
+    return {trips: loaded, activeTrip, darkMode: !!dark.result?.value, calendarMode: calendar.result?.value === 'BS' ? 'BS' : 'AD'};
   }
 
   function putTrip(s, trip) {

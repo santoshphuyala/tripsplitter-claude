@@ -19,6 +19,14 @@ All trips live in this browser's IndexedDB, on this device and origin. Clearing 
 
 Excel export is a report and interchange format, **not a complete backup**. Exports include original amounts, currencies, rates, transaction IDs, custom split weights, loans and payments. Excel import reviews Expenses, Lending and completed Settlement rows against the selected trip, maps unknown/ambiguous member names explicitly, skips duplicates and shows invalid rows before confirmation. It uses the destination trip's current rates, not the rates in the spreadsheet. Rates, members, settings and other trips are not imported. Older Excel exports may not contain custom split weights or the original currency of a settlement; such rows cannot be reconstructed reliably and must be recovered from JSON. Import only files you trust.
 
+## AD and Bikram Sambat dates
+
+Use the **AD / BS** calendar selector in the top bar or beside any date field. It applies throughout the app and is remembered on this device. In BS mode, tap the date field to open a month calendar; use the month/year controls or arrows, then choose a day. This is available for trip dates, expenses, loans and settlements. Browsing months does not change a date until you choose a day. Existing dates outside the supported BS range remain visible and editable in AD, rather than being changed or discarded.
+
+Conversion uses the attached `bs_calendar_2000_2099.json` dataset (embedded in `js/bs-calendar-data.js`) with its 2000-01-01 BS = 1943-04-14 AD anchor. It covers **2000–2099 BS** (1943-04-14 to 2043-04-13 AD). The supplied dataset identifies 2084 as a corroborated projection and 2085–2099 as projections, not officially ratified calendars; verify future dates when official calendars are published. The dataset includes its source and confidence metadata. Date conversion uses calendar days, independent of time zone.
+
+Dates are stored and exchanged as AD ISO dates regardless of the display setting, preserving compatibility with existing IndexedDB data, JSON backups, and Excel import/export. Excel dates are therefore AD, including when BS is selected in the app.
+
 ## Currency and settlement behavior
 
 The app ships a fixed rate snapshot labeled **NRB 2026-06-26**, not live exchange rates. Check and edit rates for your trip. Each trip has one rate per currency, so changing a rate **recalculates historical expenses, loans, payments and outstanding balances**. Disable a currency to hide it while preserving the rate for existing transactions; currencies used in records cannot be deleted. Amounts and allocations are rounded to base-currency minor units with deterministic remainders. New inputs must be positive, within the original currency's precision, and large enough to have a base-currency value. Zero/fractional amounts from legacy backups remain readable.
@@ -36,7 +44,7 @@ npm run build                    # optional standalone distribution under dist/
 CHROMIUM_PATH=/path/to/chromium npm run test:browser
 ```
 
-The browser smoke test starts its own loopback-only server and exercises IndexedDB persistence, expense editing, settlement, backup and Excel. `js/ledger.js` contains monetary logic, `js/data.js` validates external data, `js/storage.js` handles atomic IndexedDB operations, `js/workbook.js` handles spreadsheets, and `js/views.js` / `js/app.js` implement the interface.
+The browser smoke test starts its own loopback-only server and exercises IndexedDB persistence, expense editing, settlement, backup and Excel. `js/bs-calendar.js` converts calendar dates, `js/date-picker.js` provides the UI, `js/ledger.js` contains monetary logic, `js/data.js` validates external data, `js/storage.js` handles atomic IndexedDB operations, `js/workbook.js` handles spreadsheets, and `js/views.js` / `js/app.js` implement the interface.
 
 ## Spreadsheet dependency
 

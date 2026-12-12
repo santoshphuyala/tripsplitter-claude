@@ -4,8 +4,9 @@
   let db, state = {trips: [], activeTrip: null}, displayCurrency, category = 'all', expenseTable = false, settleTable = false;
   let formCategory = 'food', expenseSplit = 'equal', lendSplit = 'equal', detailId, payment, importPlan, previousFocus;
   const active = () => state.trips.find(t => t.id === state.activeTrip);
-  const val = id => $(id).value;
-  const set = (id, value) => { $(id).value = value ?? ''; };
+  const val = id => DatePickers.get(id) ?? $(id).value;
+  const set = (id, value) => { if (!DatePickers.set(id,value)) $(id).value = value ?? ''; };
+  const dateText = value => DatePickers.format(value);
   const today = () => TripData.localDate();
   const currencyOptions = (trip, current) => [...new Set([...Ledger.getEnabledCurrencies(trip), ...(current ? [current] : [])])]
     .filter(code => code === trip.baseCurrency || code === current || Ledger.validRate(trip.rates[code]))
@@ -30,7 +31,7 @@
   function close() {
     const modal = document.querySelector('.modal-overlay.open');
     if (!modal) return;
-    modal.classList.remove('open'); modal.inert = true;
+    DatePickers.resetDrafts(modal); modal.classList.remove('open'); modal.inert = true;
     document.querySelector('main').inert = false;
     document.querySelectorAll('nav').forEach(n => n.inert = false);
     if (previousFocus?.isConnected) previousFocus.focus();
@@ -46,14 +47,14 @@
     document.querySelector('main').inert = true; document.querySelectorAll('nav').forEach(n => n.inert = true);
     const title = modal.querySelector('.modal-title');
     if (title) { if (!title.id) title.id = id + '-title'; modal.setAttribute('aria-labelledby', title.id); }
-    setTimeout(() => modal.querySelector('input:not([type=hidden]),select,button,textarea')?.focus(), 30);
+    setTimeout(() => [...modal.querySelectorAll('input:not([type=hidden]),select,button,textarea')].find(el => el.getClientRects().length)?.focus(), 30);
   }
   function warning(id, error) { $(id).hidden = !error; if (error) text(id, error.message); }
   function render() {
     const trip = active(); text('active-trip-name', trip ? `— ${trip.name}` : '');
     html('trips-list', state.trips.length ? state.trips.map(t => {
       let total; try { total = Ledger.fmt(Ledger.totalSpent(t), t.baseCurrency); } catch { total = 'Rate needed'; }
-      return `<div class="trip-card ${t.id === state.activeTrip ? 'selected' : ''}"><h3>${esc(t.name)}</h3><p>${esc(t.destination || '')} ${esc(t.start || '')}</p><p>${esc(total)} · ${t.expenses.length} records · ${t.members.length} members</p><div style="display:flex;gap:8px;margin-top:8px">${button('Open', 'selectTrip', `data-id="${esc(t.id)}"`, 'btn btn-primary btn-sm')}${button('Delete', 'deleteTrip', `data-id="${esc(t.id)}"`, 'btn btn-danger btn-sm')}</div></div>`;
+      return `<div class="trip-card ${t.id === state.activeTrip ? 'selected' : ''}"><h3>${esc(t.name)}</h3><p>${esc(t.destination || '')} ${esc(dateText(t.start))}${t.end ? ` – ${esc(dateText(t.end))}` : ''}</p><p>${esc(total)} · ${t.expenses.length} records · ${t.members.length} members</p><div style="display:flex;gap:8px;margin-top:8px">${button('Open', 'selectTrip', `data-id="${esc(t.id)}"`, 'btn btn-primary btn-sm')}${button('Delete', 'deleteTrip', `data-id="${esc(t.id)}"`, 'btn btn-danger btn-sm')}</div></div>`;
     }).join('') : '<div class="empty-state">No trips yet. Create one to get started.</div>');
     for (const [content, empty] of [['expenses-content','no-trip-msg'],['settle-content','no-trip-settle'],['members-content','no-trip-members']]) { show(content, !!trip); show(empty, !trip); }
     if (!trip) { warning('settle-warning', null); return; }
@@ -69,8 +70,8 @@
     html('cat-filter-tabs', ['all',...Object.keys(Ledger.CAT_LABELS)].map(c => `<button class="scroll-tab ${c === category ? 'active' : ''}" data-action="filter" data-cat="${c}">${esc(c === 'all' ? 'All' : Ledger.CAT_LABELS[c])}</button>`).join(''));
     const query = val('expense-search').trim().toLowerCase();
     const records = [...t.expenses].reverse().filter(e => (category === 'all' || e.category === category) && `${e.description} ${e.notes} ${name(t,e.paidBy)}`.toLowerCase().includes(query));
-    const cells = e => [e.date, e.description, Ledger.CAT_LABELS[e.category] || e.category, name(t,e.paidBy), originalAmount(e)];
-    html('expenses-list', records.length ? `<div class="card">${records.map(e => `<div class="expense-item" data-action="detail" data-id="${esc(e.id)}" role="button" tabindex="0"><div style="flex:1;min-width:0"><strong>${esc(e.description)}</strong><div style="font-size:12px;color:var(--tx2)">${esc(e.date)} · ${esc(name(t,e.paidBy))} · ${esc(Ledger.CAT_LABELS[e.category])}</div></div><strong>${esc(originalAmount(e))}</strong></div>`).join('')}</div>` : '<div class="empty-state">No matching records.</div>');
+    const cells = e => [dateText(e.date), e.description, Ledger.CAT_LABELS[e.category] || e.category, name(t,e.paidBy), originalAmount(e)];
+    html('expenses-list', records.length ? `<div class="card">${records.map(e => `<div class="expense-item" data-action="detail" data-id="${esc(e.id)}" role="button" tabindex="0"><div style="flex:1;min-width:0"><strong>${esc(e.description)}</strong><div style="font-size:12px;color:var(--tx2)">${esc(dateText(e.date))} · ${esc(name(t,e.paidBy))} · ${esc(Ledger.CAT_LABELS[e.category])}</div></div><strong>${esc(originalAmount(e))}</strong></div>`).join('')}</div>` : '<div class="empty-state">No matching records.</div>');
     html('expenses-table-wrap', table(['Date','Description','Category','Paid by','Amount'], records.map(cells)) + '<p>Use the list view to edit a record.</p>');
     show('expenses-list', !expenseTable); show('expenses-table-wrap', expenseTable); text('exp-view-toggle', expenseTable ? 'List' : 'Table');
   }
@@ -86,18 +87,18 @@
     const spend = t.expenses.filter(Ledger.isSpend);
     html('expense-breakdown-table', table(['Date','Expense','Paid by',...t.members.map(m => m.name)], spend.map(e => {
       const shares = Ledger.calcExpenseShares(e,t);
-      return [e.date,e.description,name(t,e.paidBy),...t.members.map(m => display(shares[m.id],t))];
+      return [dateText(e.date),e.description,name(t,e.paidBy),...t.members.map(m => display(shares[m.id],t))];
     })));
     text('settle-total-expense',display(Ledger.totalSpent(t),t)); text('settle-total-expense-base',displayCurrency === t.baseCurrency ? '' : Ledger.fmt(Ledger.totalSpent(t),t.baseCurrency));
     html('balance-table', table(['Member','Paid (includes transfers)','Owed (includes transfers)','Net'], balances.map(b => [b.name,display(b.paid,t),display(b.owed,t),display(b.net,t)])));
     html('settlement-list', settlements.length ? settlements.map(s => `<div class="settle-item"><div class="settle-text">${esc(s.from)} → ${esc(s.to)}<br><strong>${esc(display(s.amount,t))}</strong>${displayCurrency !== t.baseCurrency ? ` <small>(${esc(Ledger.fmt(s.amount,t.baseCurrency))})</small>` : ''}</div>${button('Record payment','settle',`data-from="${esc(s.fromId)}" data-to="${esc(s.toId)}"`)}</div>`).join('') : '<div class="card-body">All settled up.</div>');
     html('settlement-table-wrap', table(['From','To','Amount'], settlements.map(s => [s.from,s.to,display(s.amount,t)])) + '<p>Use list view to record a payment.</p>');
     show('settlement-list', !settleTable); show('settlement-table-wrap', settleTable); text('settle-view-toggle',settleTable ? 'List' : 'Table');
-    const summary = records => records.length ? table(['Date','Description','From','To','Amount'], records.map(e => [e.date,e.description,name(t,e.paidBy),e.splitBetween.map(id => name(t,id)).join(', '),originalAmount(e)])) : '<div class="card-body">None yet.</div>';
+    const summary = records => records.length ? table(['Date','Description','From','To','Amount'], records.map(e => [dateText(e.date),e.description,name(t,e.paidBy),e.splitBetween.map(id => name(t,id)).join(', '),originalAmount(e)])) : '<div class="card-body">None yet.</div>';
     html('lending-summary', summary(t.expenses.filter(e => e.category === 'lend')));
     html('settlements-made-summary', summary(t.expenses.filter(e => e.category === 'settlement')));
     const days = [...new Set(spend.map(e => e.date))].sort();
-    html('daily-summary', table(['Date','Spent'],days.map(day => [day,display(Ledger.totalSpent(t,spend.filter(e => e.date === day)),t)])));
+    html('daily-summary', table(['Date','Spent'],days.map(day => [dateText(day),display(Ledger.totalSpent(t,spend.filter(e => e.date === day)),t)])));
   }
   function chips(id, trip, selected, exclude) {
     html(id, trip.members.filter(m => m.id !== exclude).map(m => `<button class="member-chip ${selected.includes(m.id) ? 'selected' : ''}" data-action="chip" data-id="${esc(m.id)}" aria-pressed="${selected.includes(m.id)}">${esc(m.name)}</button>`).join(''));
@@ -159,7 +160,7 @@
   function detail(id) {
     const t = requireTrip(), e = t.expenses.find(e => e.id === id); if (!e) throw new Error('Record not found');
     detailId = id;
-    html('expense-detail-content', `<div class="modal-title">${esc(e.description)}</div><p>${esc(e.date)} · ${esc(Ledger.CAT_LABELS[e.category])}</p><p><strong>${esc(originalAmount(e))}</strong></p><p>Paid by ${esc(name(t,e.paidBy))}</p><p>Split: ${esc(e.splitMethod)} — ${esc(e.splitBetween.map(id => name(t,id)).join(', '))}</p><p>${esc(e.notes)}</p>${e.category === 'settlement' ? '<p>To correct a settlement, delete it and record the payment again.</p>' : ''}`);
+    html('expense-detail-content', `<div class="modal-title">${esc(e.description)}</div><p>${esc(dateText(e.date))} · ${esc(Ledger.CAT_LABELS[e.category])}</p><p><strong>${esc(originalAmount(e))}</strong></p><p>Paid by ${esc(name(t,e.paidBy))}</p><p>Split: ${esc(e.splitMethod)} — ${esc(e.splitBetween.map(id => name(t,id)).join(', '))}</p><p>${esc(e.notes)}</p>${e.category === 'settlement' ? '<p>To correct a settlement, delete it and record the payment again.</p>' : ''}`);
     show('detail-edit-btn',e.category !== 'settlement'); open('modal-expense-detail',false);
   }
   function renderRateInputs() {
@@ -266,5 +267,5 @@
     if (el.classList.contains('import-map')) { if (el.value) importPlan.mapping.set(el.dataset.name,el.value); else importPlan.mapping.delete(el.dataset.name); reviewImport(); }
     if (el.closest('.payment-row')) paymentPreview();
   }));
-  (async () => { try { db = await TripStore.open(); const loaded = await TripStore.load(db); state = loaded; document.body.classList.toggle('dark-mode',loaded.darkMode); text('idb-status','Saved locally on this device'); render(); } catch (error) { console.error(error); text('idb-status',`Storage unavailable: ${error.message}. Check browser permissions and reload.`); } })();
+  (async () => { try { db = await TripStore.open(); const loaded = await TripStore.load(db); state = loaded; DatePickers.init(loaded.calendarMode, async (next,error) => { if (error) { toast(error.message); return; } await TripStore.setPreference(db,'calendarMode',next); }, render); document.body.classList.toggle('dark-mode',loaded.darkMode); text('idb-status','Saved locally on this device'); render(); } catch (error) { console.error(error); text('idb-status',`Storage unavailable: ${error.message}. Check browser permissions and reload.`); } })();
 })();
