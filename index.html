@@ -2,210 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TripSplit — Travel Expense Splitter</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-:root{
-  --primary:#1a6b4a;--pl:#e8f5ef;--pd:#0f4a31;
-  --acc:#f59e0b;--acl:#fef3c7;
-  --dan:#dc2626;--dal:#fee2e2;
-  --suc:#16a34a;--sul:#dcfce7;
-  --bg:#f0f4f2;--card:#fff;--bdr:#d1ddd8;
-  --tx:#1a2e24;--tx2:#4d7062;--txm:#8aaa98;
-  --shd:0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
-  --r:12px;--rs:8px;
-}
-body.dark-mode{
-  --bg:#121212;--card:#1e1e1e;--tx:#e8eaed;--tx2:#9aa0a6;--txm:#74797d;
-  --bdr:#3c4043;--pl:#132a20;--acl:#3a2e10;--dal:#3a1d1d;--sul:#10301f;
-}
-body.dark-mode .form-input,body.dark-mode .form-select,body.dark-mode .form-textarea,body.dark-mode .rate-inp{background:#262626;color:var(--tx)}
-body.dark-mode .scroll-tab{background:#1e1e1e}
-body.dark-mode .cat-btn{background:#1e1e1e}
-body.dark-mode .member-chip{background:#262626}
-body.dark-mode .data-table th{background:#16241d}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:15px;line-height:1.5;transition:background .2s,color .2s}
-.top-nav{background:var(--primary);color:#fff;padding:0 14px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
-.nav-title{font-size:16px;font-weight:700;letter-spacing:-.3px}
-.nav-title span{opacity:.65;font-weight:400;font-size:11px}
-.nav-actions{display:flex;gap:6px}
-.nav-btn{background:rgba(255,255,255,.15);border:none;color:#fff;padding:5px 9px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:500}
-.nav-btn:active{background:rgba(255,255,255,.28)}
-.tab-bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bdr);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0)}
-.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:9px 4px 8px;border:none;background:none;cursor:pointer;color:var(--txm);font-size:10px;gap:3px;min-height:54px}
-.tab-item.active{color:var(--primary)}
-.tab-icon{font-size:21px}
-.content{padding:16px;padding-bottom:82px;max-width:480px;margin:0 auto}
-.screen{display:none}.screen.active{display:block}
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shd);margin-bottom:12px;overflow:hidden}
-.card-header{padding:12px 16px 10px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
-.card-title{font-size:14px;font-weight:600}
-.card-body{padding:12px 16px}
-.trip-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shd);margin-bottom:12px;padding:14px 16px;cursor:pointer;border:2px solid transparent;transition:border-color .15s}
-.trip-card.selected{border-color:var(--primary)}
-.trip-name{font-size:16px;font-weight:600}
-.trip-meta{font-size:12px;color:var(--tx2);margin-top:2px}
-.trip-stats{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
-.trip-stat{font-size:12px;color:var(--tx2)}.trip-stat strong{color:var(--primary);font-weight:600}
-.form-group{margin-bottom:13px}
-.form-label{display:block;font-size:11px;font-weight:700;color:var(--tx2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
-.form-input,.form-select,.form-textarea{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:16px;color:var(--tx);background:#fff;outline:none;transition:border-color .15s;appearance:none;font-family:inherit}
-.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,107,74,.12)}
-.form-textarea{resize:vertical;min-height:62px}
-.form-row{display:flex;gap:10px}.form-row .form-group{flex:1;min-width:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:var(--rs);border:none;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .1s,transform .1s}
-.btn:active{opacity:.85;transform:scale(.98)}
-.btn-primary{background:var(--primary);color:#fff}
-.btn-secondary{background:var(--pl);color:var(--primary)}
-.btn-danger{background:var(--dal);color:var(--dan)}
-.btn-accent{background:var(--acc);color:#fff}
-.btn-outline{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
-.btn-full{width:100%}.btn-sm{padding:8px 12px;font-size:12px;min-height:36px}
-.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
-.pill-green{background:var(--sul);color:#15803d}
-.pill-amber{background:var(--acl);color:#92400e}
-.expense-item{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--bdr);cursor:pointer}
-.expense-item:last-child{border-bottom:none}
-.expense-item:active{background:var(--pl)}
-.exp-icon{width:38px;height:38px;border-radius:10px;background:var(--pl);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
-.exp-info{flex:1;min-width:0}
-.exp-desc{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exp-sub{font-size:12px;color:var(--tx2)}
-.exp-amt-wrap{text-align:right;flex-shrink:0}
-.exp-amt{font-size:15px;font-weight:700;color:var(--primary)}
-.exp-conv{font-size:11px;color:var(--txm)}
-.settle-item{background:var(--pl);border-radius:10px;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.settle-text{flex:1;font-size:14px;min-width:120px}.settle-amt{font-weight:700;color:var(--primary)}
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.stat-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shd);padding:13px}
-.stat-label{font-size:10px;color:var(--txm);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
-.stat-value{font-size:19px;font-weight:700;color:var(--primary);margin-top:3px}
-.stat-sub{font-size:12px;color:var(--tx2);margin-top:1px}
-.day-group{margin-bottom:16px}
-.day-header{display:flex;align-items:center;justify-content:space-between;padding:5px 2px 7px}
-.day-label{font-size:13px;font-weight:700;color:var(--tx2)}
-.day-total{font-size:13px;font-weight:600;color:var(--primary)}
-.member-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.member-chip{display:inline-flex;align-items:center;gap:4px;padding:8px 12px;border-radius:99px;background:#f1f5f3;font-size:13px;cursor:pointer;border:1.5px solid transparent;transition:all .12s;min-height:36px}
-.member-chip.selected{background:var(--pl);border-color:var(--primary);color:var(--primary);font-weight:600}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
-.modal-overlay.open{opacity:1;pointer-events:all}
-.modal{background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:18px 16px 24px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;transform:translateY(40px);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
-.modal-overlay.open .modal{transform:translateY(0)}
-.modal-handle{width:36px;height:4px;background:var(--bdr);border-radius:2px;margin:0 auto 14px}
-.modal-title{font-size:18px;font-weight:700;margin-bottom:14px}
-.empty-state{text-align:center;padding:44px 24px;color:var(--tx2)}
-.empty-icon{font-size:46px;margin-bottom:10px;opacity:.5}
-.empty-title{font-size:16px;font-weight:600;color:var(--tx);margin-bottom:5px}
-.empty-desc{font-size:14px}
-.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--tx);color:var(--bg);padding:9px 20px;border-radius:99px;font-size:13px;font-weight:500;z-index:300;opacity:0;transition:all .22s;white-space:nowrap;pointer-events:none;max-width:90vw;text-align:center}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px}
-.section-title{font-size:16px;font-weight:700}
-.divider{border:none;border-top:1px solid var(--bdr);margin:12px 0}
-.balance-row{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--bdr)}
-.balance-row:last-child{border-bottom:none}
-.bal-pos{color:var(--suc);font-weight:700}.bal-neg{color:var(--dan);font-weight:700}
-.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.scroll-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
-.scroll-tabs::-webkit-scrollbar{display:none}
-.scroll-tab{flex-shrink:0;padding:6px 13px;border-radius:99px;font-size:13px;font-weight:600;border:1.5px solid var(--bdr);background:var(--card);color:var(--tx2);cursor:pointer;white-space:nowrap}
-.scroll-tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-.split-options{display:flex;gap:6px}
-.split-opt{flex:1;padding:8px 4px;text-align:center;border-radius:var(--rs);border:1.5px solid var(--bdr);font-size:12px;font-weight:600;cursor:pointer;background:var(--card);color:var(--tx2)}
-.split-opt.active{border-color:var(--primary);background:var(--pl);color:var(--primary)}
-.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.cat-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 4px;border-radius:10px;border:1.5px solid var(--bdr);background:var(--card);cursor:pointer;font-size:10px;color:var(--tx2);font-weight:600;min-height:48px}
-.cat-btn .ci{font-size:19px}
-.cat-btn.active{border-color:var(--primary);background:var(--pl);color:var(--primary)}
-.rate-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bdr)}
-.rate-row:last-child{border-bottom:none}
-.rate-flag{font-size:17px;width:24px;text-align:center;flex-shrink:0}
-.rate-lbl{flex:1;min-width:0}
-.rate-code{font-size:13px;font-weight:700}
-.rate-name{font-size:10px;color:var(--txm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rate-def{font-size:10px;color:var(--txm);margin-top:1px}
-.rate-inp{width:88px;padding:6px 8px;border:1.5px solid var(--bdr);border-radius:6px;font-size:13px;text-align:right;outline:none;font-family:inherit;background:#fff;color:var(--tx)}
-.rate-inp:focus{border-color:var(--primary)}
-.rate-inp.mod{border-color:var(--acc);background:#fffbf0}
-.nrb-tag{display:inline-block;background:var(--pl);color:var(--primary);font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;letter-spacing:.3px;vertical-align:middle}
-#conv-preview,#lend-conv-preview{display:none;background:var(--pl);border-radius:8px;padding:7px 12px;font-size:13px;color:var(--primary);margin-bottom:12px;font-weight:600}
-.idb-status{font-size:11px;color:var(--txm);text-align:center;padding:6px 0 0}
-.currency-bar{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}
-.data-table-wrap{overflow-x:auto;background:var(--card);border-radius:var(--r);box-shadow:var(--shd);-webkit-overflow-scrolling:touch}
-.data-table{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
-.data-table th{background:var(--pl);color:var(--primary);font-weight:700;text-align:left;padding:9px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0}
-.data-table td{padding:8px 10px;border-bottom:1px solid var(--bdr);color:var(--tx)}
-.data-table tr:last-child td{border-bottom:none}
-.data-table tr:active{background:var(--pl)}
-.data-table .num{text-align:right;font-variant-numeric:tabular-nums}
-.data-table .tfoot td{font-weight:700;background:var(--pl);color:var(--primary);position:sticky;bottom:0}
-.data-table .paid-cell{background:var(--pl);color:var(--primary);font-weight:700}
-.cur-manage-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bdr)}
-.cur-manage-row:last-child{border-bottom:none}
-.cur-checkbox{width:20px;height:20px;flex-shrink:0;accent-color:var(--primary);cursor:pointer}
-.cur-manage-flag{font-size:17px;width:22px;text-align:center;flex-shrink:0}
-.cur-manage-lbl{flex:1;min-width:0}
-.cur-manage-code{font-size:13px;font-weight:700}
-.cur-manage-name{font-size:10px;color:var(--txm)}
-.base-lock-tag{font-size:9px;color:var(--txm);font-weight:600}
-.search-bar{position:relative;margin-bottom:10px}
-.search-bar input{padding-left:34px}
-.search-bar .sicon{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--txm);pointer-events:none}
-.search-bar .sclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--txm);font-size:16px;cursor:pointer;padding:4px 6px;display:none}
-@media(min-width:480px){.content{padding:20px}.modal{border-radius:20px;margin-bottom:16px}}
-
-/* ══════════════════════════════════════════════════════
-   DESKTOP LAYOUT
-   The app is built mobile-first (bottom tab bar, full-width
-   bottom-sheet modals, 480px content column). Above this
-   breakpoint we switch to a left sidebar nav, widen the content
-   area so it actually uses the window, and turn modals into
-   centered dialogs instead of bottom sheets.
-   ══════════════════════════════════════════════════════ */
-@media(min-width:900px){
-  body{display:block}
-  .top-nav{padding:0 28px}
-  .tab-bar{
-    position:fixed;top:56px;left:0;bottom:0;right:auto;width:208px;
-    flex-direction:column;align-items:stretch;justify-content:flex-start;
-    gap:3px;padding:16px 10px;border-top:none;border-right:1px solid var(--bdr);
-    padding-bottom:16px;
-  }
-  .tab-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:10px;
-    padding:11px 13px;border-radius:10px;font-size:14px;min-height:auto}
-  .tab-item.active{background:var(--pl)}
-  .tab-icon{font-size:18px}
-  .content{margin:0 auto 0 224px;max-width:920px;padding:26px 32px 40px}
-  .stats-grid{grid-template-columns:repeat(4,1fr)}
-  .modal-overlay{align-items:center;padding:24px}
-  .modal{border-radius:16px;max-width:540px;max-height:86vh;transform:translateY(10px) scale(.98)}
-  .modal-overlay.open .modal{transform:translateY(0) scale(1)}
-  .cat-grid{grid-template-columns:repeat(6,1fr)}
-  .trips-grid,#trips-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
-  #trips-list .trip-card{margin-bottom:0}
-}
-@media(min-width:1280px){
-  .content{max-width:1100px}
-}
-</style>
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <nav class="top-nav">
   <div><div class="nav-title">&#9992; TripSplit <span id="active-trip-name"></span></div></div>
   <div class="nav-actions">
-    <button class="nav-btn" id="dark-toggle-btn" onclick="toggleDarkMode()" title="Toggle dark mode">&#127769;</button>
-    <button class="nav-btn" onclick="exportToExcel()">&#128202; Export</button>
-    <button class="nav-btn" onclick="openModal('modal-backup')">&#9729; Backup</button>
+    <button class="nav-btn" id="dark-toggle-btn" data-action="toggleDarkMode" title="Toggle dark mode">&#127769;</button>
+    <button class="nav-btn" data-action="exportToExcel">&#128202; Export</button>
+    <button class="nav-btn" data-action="open" data-modal="modal-backup">&#9729; Backup</button>
   </div>
 </nav>
 <main class="content">
   <div class="screen active" id="screen-trips">
     <div class="section-header">
       <div class="section-title">My Trips</div>
-      <button class="btn btn-primary btn-sm" onclick="openModal('modal-new-trip')">+ New Trip</button>
+      <button class="btn btn-primary btn-sm" data-action="open" data-modal="modal-new-trip">+ New Trip</button>
     </div>
     <div id="trips-list"></div>
     <div class="idb-status" id="idb-status">Loading&#8230;</div>
@@ -213,40 +27,42 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <div class="screen" id="screen-expenses">
     <div id="no-trip-msg" class="empty-state"><div class="empty-icon">&#9992;&#65039;</div><div class="empty-title">Select a trip first</div><div class="empty-desc">Go to the Trips tab and tap a trip.</div></div>
     <div id="expenses-content" style="display:none">
+      <div class="notice" id="expense-warning" hidden></div>
       <div class="currency-bar">
         <div style="flex:1;min-width:0">
-          <label class="form-label" style="margin-bottom:3px">View in currency</label>
-          <select class="form-select" id="exp-display-currency" onchange="onDisplayCurrencyChange(this.value)" style="padding:7px 10px;font-size:14px"></select>
+          <label class="form-label" style="margin-bottom:3px" for="exp-display-currency">View in currency</label>
+          <select class="form-select" id="exp-display-currency" style="padding:7px 10px;font-size:14px"></select>
         </div>
-        <button class="btn btn-secondary btn-sm" id="exp-view-toggle" onclick="toggleExpenseView()" style="flex-shrink:0">&#128203; Table</button>
+        <button class="btn btn-secondary btn-sm" id="exp-view-toggle" data-action="toggleExpenseView" style="flex-shrink:0">&#128203; Table</button>
       </div>
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">Total Spent</div><div class="stat-value" id="stat-total">0</div><div class="stat-sub" id="stat-cur">NPR</div></div>
         <div class="stat-card"><div class="stat-label">Per Person</div><div class="stat-value" id="stat-pp">0</div><div class="stat-sub" id="stat-mem">0 members</div></div>
       </div>
-      <div class="search-bar"><span class="sicon">&#128269;</span><input class="form-input" type="text" id="expense-search" placeholder="Search expenses&#8230;" oninput="onExpenseSearchInput()" /><button class="sclear" id="expense-search-clear" onclick="clearExpenseSearch()">&#10005;</button></div>
-      <div class="scroll-tabs" id="cat-filter-tabs"><div class="scroll-tab active" data-cat="all" onclick="filterByCat(this,'all')">All</div></div>
+      <div class="search-bar"><span class="sicon">&#128269;</span><input class="form-input" type="text" id="expense-search" aria-label="Search expenses" placeholder="Search expenses&#8230;" /><button class="sclear" id="expense-search-clear" aria-label="Clear search" data-action="clearExpenseSearch">&#10005;</button></div>
+      <div class="scroll-tabs" id="cat-filter-tabs"></div>
       <div id="expenses-list"></div>
       <div id="expenses-table-wrap" style="display:none"></div>
-      <div style="display:flex;gap:8px;position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-top:8px;z-index:5">
-        <button class="btn btn-secondary" id="duplicate-last-btn" onclick="duplicateLastTransaction()" style="flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.08)" title="Duplicate last transaction">&#128257;</button>
-        <button class="btn btn-primary btn-full" onclick="openModal('modal-add-expense')" style="box-shadow:0 4px 16px rgba(26,107,74,.3)">+ Add Expense</button>
-        <button class="btn btn-accent" onclick="openLendModal()" style="flex-shrink:0;box-shadow:0 4px 16px rgba(245,158,11,.3)" title="Lend / Borrow">&#129309;</button>
+      <div class="expense-actions">
+        <button class="btn btn-secondary" id="duplicate-last-btn" data-action="duplicateLastTransaction" style="flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.08)" title="Duplicate last transaction">&#128257;</button>
+        <button class="btn btn-primary btn-full" data-action="open" data-modal="modal-add-expense" style="box-shadow:0 4px 16px rgba(26,107,74,.3)">+ Add Expense</button>
+        <button class="btn btn-accent" data-action="openLendModal" style="flex-shrink:0;box-shadow:0 4px 16px rgba(245,158,11,.3)" title="Lend / Borrow">&#129309;</button>
       </div>
     </div>
   </div>
   <div class="screen" id="screen-settle">
     <div id="no-trip-settle" class="empty-state"><div class="empty-icon">&#9878;&#65039;</div><div class="empty-title">Select a trip first</div></div>
+    <div class="notice" id="settle-warning" hidden></div>
     <div id="settle-content" style="display:none">
       <div class="currency-bar">
         <div style="flex:1;min-width:0">
-          <label class="form-label" style="margin-bottom:3px">Currency converter &mdash; view settlement in</label>
-          <select class="form-select" id="settle-display-currency" onchange="onDisplayCurrencyChange(this.value)" style="padding:7px 10px;font-size:14px"></select>
+          <label class="form-label" style="margin-bottom:3px" for="settle-display-currency">Currency converter &mdash; view settlement in</label>
+          <select class="form-select" id="settle-display-currency" style="padding:7px 10px;font-size:14px"></select>
         </div>
-        <button class="btn btn-secondary btn-sm" id="settle-view-toggle" onclick="toggleSettleView()" style="flex-shrink:0">&#128203; Table</button>
+        <button class="btn btn-secondary btn-sm" id="settle-view-toggle" data-action="toggleSettleView" style="flex-shrink:0">&#128203; Table</button>
       </div>
       <div class="section-title" style="margin-bottom:4px">Expense Breakdown</div>
-      <div style="font-size:11px;color:var(--tx2);margin-bottom:10px">Every expense, split across each friend&rsquo;s proportionate share as entered. Highlighted cell = who paid. Totals row aggregates into the Balance Summary below.</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:10px">Shared expenses only; lending and repayments affect the balance summary separately.</div>
       <div class="card" style="margin-bottom:14px"><div id="expense-breakdown-table"></div></div>
       <div class="card" style="margin-bottom:14px">
         <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -261,7 +77,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
         </div>
       </div>
       <div class="section-title" style="margin-bottom:4px">Balance Summary</div>
-      <div style="font-size:11px;color:var(--tx2);margin-bottom:10px">B &middot; expected share &nbsp;&minus;&nbsp; C &middot; what they paid &nbsp;=&nbsp; D &middot; balance to settle</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:10px">C &middot; what they paid &nbsp;&minus;&nbsp; B &middot; expected share &nbsp;=&nbsp; D &middot; balance to settle</div>
       <div class="card" style="margin-bottom:14px"><div id="balance-table"></div></div>
       <div class="section-title" style="margin-bottom:4px">Settlements <span style="font-weight:400;font-size:11px;color:var(--tx2)">&mdash; minimized lend/borrow pairs</span></div>
       <div id="settlement-list"></div>
@@ -279,7 +95,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div id="members-content" style="display:none">
       <div class="section-header">
         <div class="section-title">Members</div>
-        <button class="btn btn-secondary btn-sm" onclick="openModal('modal-add-member')">+ Add</button>
+        <button class="btn btn-secondary btn-sm" data-action="open" data-modal="modal-add-member">+ Add</button>
       </div>
       <div class="card" style="margin-bottom:16px"><div id="members-list"></div></div>
       <div class="section-header">
@@ -288,8 +104,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           <div style="font-size:11px;color:var(--txm);margin-top:2px" id="rates-date-label">NRB Official &#8212; June 26, 2026</div>
         </div>
         <div style="display:flex;gap:6px">
-          <button class="btn btn-sm btn-secondary" onclick="openManageCurrencies()">&#9881;&#65039; Currencies</button>
-          <button class="btn btn-sm btn-secondary" onclick="openModal('modal-rates')">Edit Rates</button>
+          <button class="btn btn-sm btn-secondary" data-action="openManageCurrencies">&#9881;&#65039; Currencies</button>
+          <button class="btn btn-sm btn-secondary" data-action="open" data-modal="modal-rates">Edit Rates</button>
         </div>
       </div>
       <div class="card">
@@ -303,24 +119,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   </div>
 </main>
 <nav class="tab-bar">
-  <button class="tab-item active" onclick="switchTab('trips',this)"><span class="tab-icon">&#128506;</span>Trips</button>
-  <button class="tab-item" onclick="switchTab('expenses',this)"><span class="tab-icon">&#128176;</span>Expenses</button>
-  <button class="tab-item" onclick="switchTab('settle',this)"><span class="tab-icon">&#9878;&#65039;</span>Settle</button>
-  <button class="tab-item" onclick="switchTab('members',this)"><span class="tab-icon">&#128101;</span>Members</button>
+  <button class="tab-item active" data-action="tab" data-tab="trips"><span class="tab-icon">&#128506;</span>Trips</button>
+  <button class="tab-item" data-action="tab" data-tab="expenses"><span class="tab-icon">&#128176;</span>Expenses</button>
+  <button class="tab-item" data-action="tab" data-tab="settle"><span class="tab-icon">&#9878;&#65039;</span>Settle</button>
+  <button class="tab-item" data-action="tab" data-tab="members"><span class="tab-icon">&#128101;</span>Members</button>
 </nav>
 <!-- MODAL: New Trip -->
-<div class="modal-overlay" id="modal-new-trip">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-new-trip">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">New Trip</div>
-    <div class="form-group"><label class="form-label">Trip Name</label><input class="form-input" id="new-trip-name" placeholder="e.g. Bali 2025" /></div>
+    <div class="form-group"><label class="form-label" for="new-trip-name">Trip Name</label><input class="form-input" id="new-trip-name" placeholder="e.g. Bali 2025" /></div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Start Date</label><input class="form-input" type="date" id="new-trip-start" /></div>
-      <div class="form-group"><label class="form-label">End Date</label><input class="form-input" type="date" id="new-trip-end" /></div>
+      <div class="form-group"><label class="form-label" for="new-trip-start">Start Date</label><input class="form-input" type="date" id="new-trip-start" /></div>
+      <div class="form-group"><label class="form-label" for="new-trip-end">End Date</label><input class="form-input" type="date" id="new-trip-end" /></div>
     </div>
     <div class="form-group">
-      <label class="form-label">Base Currency</label>
-      <select class="form-select" id="new-trip-currency" onchange="onBaseCurChange()">
+      <label class="form-label" for="new-trip-currency">Base Currency</label>
+      <select class="form-select" id="new-trip-currency">
         <option value="NPR">NPR &#8212; Nepali Rupee</option>
         <option value="USD">USD &#8212; US Dollar</option>
         <option value="EUR">EUR &#8212; Euro</option>
@@ -337,15 +153,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div id="base-rate-preview" style="background:var(--pl);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--primary);margin-bottom:12px">
       &#127974; <strong>NRB rates (June 26, 2026)</strong> will be pre-loaded. Customise anytime in Members tab.
     </div>
-    <div class="form-group"><label class="form-label">Destination</label><input class="form-input" id="new-trip-dest" placeholder="e.g. Bali, Indonesia" /></div>
-    <div class="form-group"><label class="form-label">Members (comma separated)</label><input class="form-input" id="new-trip-members" placeholder="e.g. Alice, Bob, Carol" /></div>
-    <button class="btn btn-primary btn-full" onclick="createTrip()">Create Trip</button>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-new-trip')">Cancel</button>
+    <div class="form-group"><label class="form-label" for="new-trip-dest">Destination</label><input class="form-input" id="new-trip-dest" placeholder="e.g. Bali, Indonesia" /></div>
+    <div class="form-group"><label class="form-label" for="new-trip-members">Members (comma separated)</label><input class="form-input" id="new-trip-members" placeholder="e.g. Alice, Bob, Carol" /></div>
+    <button class="btn btn-primary btn-full" data-action="createTrip">Create Trip</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Add/Edit Expense -->
-<div class="modal-overlay" id="modal-add-expense">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-add-expense">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title" id="expense-modal-title">Add Expense</div>
@@ -353,115 +169,115 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div class="form-group">
       <label class="form-label">Category</label>
       <div class="cat-grid" id="cat-picker">
-        <button class="cat-btn active" data-cat="food"      onclick="selectCat(this)"><span class="ci">&#127869;</span>Food</button>
-        <button class="cat-btn"        data-cat="transport" onclick="selectCat(this)"><span class="ci">&#128652;</span>Transport</button>
-        <button class="cat-btn"        data-cat="lodging"   onclick="selectCat(this)"><span class="ci">&#127976;</span>Lodging</button>
-        <button class="cat-btn"        data-cat="activity"  onclick="selectCat(this)"><span class="ci">&#127881;</span>Activity</button>
-        <button class="cat-btn"        data-cat="shopping"  onclick="selectCat(this)"><span class="ci">&#128717;</span>Shopping</button>
-        <button class="cat-btn"        data-cat="health"    onclick="selectCat(this)"><span class="ci">&#128138;</span>Health</button>
-        <button class="cat-btn"        data-cat="drinks"    onclick="selectCat(this)"><span class="ci">&#127865;</span>Drinks</button>
-        <button class="cat-btn"        data-cat="misc"      onclick="selectCat(this)"><span class="ci">&#128230;</span>Misc</button>
+        <button class="cat-btn active" data-cat="food"      data-action="selectCat"><span class="ci">&#127869;</span>Food</button>
+        <button class="cat-btn"        data-cat="transport" data-action="selectCat"><span class="ci">&#128652;</span>Transport</button>
+        <button class="cat-btn"        data-cat="lodging"   data-action="selectCat"><span class="ci">&#127976;</span>Lodging</button>
+        <button class="cat-btn"        data-cat="activity"  data-action="selectCat"><span class="ci">&#127881;</span>Activity</button>
+        <button class="cat-btn"        data-cat="shopping"  data-action="selectCat"><span class="ci">&#128717;</span>Shopping</button>
+        <button class="cat-btn"        data-cat="health"    data-action="selectCat"><span class="ci">&#128138;</span>Health</button>
+        <button class="cat-btn"        data-cat="drinks"    data-action="selectCat"><span class="ci">&#127865;</span>Drinks</button>
+        <button class="cat-btn"        data-cat="misc"      data-action="selectCat"><span class="ci">&#128230;</span>Misc</button>
       </div>
     </div>
-    <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="exp-desc" placeholder="What did you spend on?" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('exp-amount').focus();}" /></div>
+    <div class="form-group"><label class="form-label" for="exp-desc">Description</label><input class="form-input" id="exp-desc" placeholder="What did you spend on?" /></div>
     <div class="form-row">
-      <div class="form-group" style="flex:2"><label class="form-label">Amount</label><input class="form-input" type="number" id="exp-amount" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="updateConvPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveExpense();}" /></div>
-      <div class="form-group" style="flex:1"><label class="form-label">Currency</label><select class="form-select" id="exp-currency" onchange="updateConvPreview()"></select></div>
+      <div class="form-group" style="flex:2"><label class="form-label" for="exp-amount">Amount</label><input class="form-input" type="number" id="exp-amount" placeholder="0.00" step="0.01" min="0" inputmode="decimal" /></div>
+      <div class="form-group" style="flex:1"><label class="form-label" for="exp-currency">Currency</label><select class="form-select" id="exp-currency"></select></div>
     </div>
-    <div id="conv-preview"></div>
+    <div id="conv-preview" aria-live="polite" hidden></div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="exp-date" /></div>
-      <div class="form-group"><label class="form-label">Paid by</label><select class="form-select" id="exp-paidby"></select></div>
+      <div class="form-group"><label class="form-label" for="exp-date">Date</label><input class="form-input" type="date" id="exp-date" /></div>
+      <div class="form-group"><label class="form-label" for="exp-paidby">Paid by</label><select class="form-select" id="exp-paidby"></select></div>
     </div>
-    <div class="form-group"><label class="form-label" style="display:flex;justify-content:space-between;align-items:center">Split Between <span style="text-transform:none;font-weight:600;color:var(--primary);cursor:pointer;font-size:12px" onclick="toggleAllChips()">Select all / none</span></label><div id="split-chips" class="member-chips"></div></div>
+    <div class="form-group"><label class="form-label" style="display:flex;justify-content:space-between;align-items:center">Split Between <button class="link-btn" data-action="toggleAllChips">Select all / none</button></label><div id="split-chips" class="member-chips"></div></div>
     <div class="form-group">
       <label class="form-label">Split Method</label>
       <div class="split-options">
-        <button class="split-opt active" data-split="equal"  onclick="selectSplit(this)">Equal</button>
-        <button class="split-opt"        data-split="payer"  onclick="selectSplit(this)">Payer Only</button>
-        <button class="split-opt"        data-split="custom" onclick="selectSplit(this)">Custom %</button>
+        <button class="split-opt active" data-split="equal"  data-action="selectSplit">Equal</button>
+        <button class="split-opt"        data-split="payer"  data-action="selectSplit">Payer Only</button>
+        <button class="split-opt"        data-split="custom" data-action="selectSplit">Custom %</button>
       </div>
     </div>
     <div id="custom-split-section" style="display:none">
       <div class="form-group"><label class="form-label">Custom Split (%)</label><div id="custom-split-inputs"></div></div>
     </div>
-    <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="exp-notes" placeholder="Any notes&#8230;"></textarea></div>
-    <button class="btn btn-primary btn-full" onclick="saveExpense()">Save Expense</button>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-add-expense')">Cancel</button>
+    <div class="form-group"><label class="form-label" for="exp-notes">Notes (optional)</label><textarea class="form-textarea" id="exp-notes" placeholder="Any notes&#8230;"></textarea></div>
+    <button class="btn btn-primary btn-full" data-action="saveExpense">Save Expense</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Lend / Borrow -->
-<div class="modal-overlay" id="modal-lend">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-lend">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title" id="lend-modal-title">Lend / Borrow</div>
     <input type="hidden" id="edit-lend-id" value="">
     <div style="background:var(--pl);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:var(--primary);line-height:1.5">
-      &#129309; This is money <strong>lent directly between members</strong> &#8212; not a shared trip expense. It settles only between the people involved, but is included in everyone's overall balance.
+      &#129309; This is money <strong>lent directly between members</strong> &#8212; not a shared trip expense. It affects only the lender’s and borrowers’ balances. The suggested payments reflect the group’s net balances.
     </div>
     <div class="form-group">
-      <label class="form-label">Lender (who paid out)</label>
+      <label class="form-label" for="lend-lender">Lender (who paid out)</label>
       <select class="form-select" id="lend-lender"></select>
     </div>
     <div class="form-row">
-      <div class="form-group" style="flex:2"><label class="form-label">Amount</label><input class="form-input" type="number" id="lend-amount" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="updateLendConvPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveLend();}" /></div>
-      <div class="form-group" style="flex:1"><label class="form-label">Currency</label><select class="form-select" id="lend-currency" onchange="updateLendConvPreview()"></select></div>
+      <div class="form-group" style="flex:2"><label class="form-label" for="lend-amount">Amount</label><input class="form-input" type="number" id="lend-amount" placeholder="0.00" step="0.01" min="0" inputmode="decimal" /></div>
+      <div class="form-group" style="flex:1"><label class="form-label" for="lend-currency">Currency</label><select class="form-select" id="lend-currency"></select></div>
     </div>
-    <div id="lend-conv-preview"></div>
-    <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="lend-date" /></div>
+    <div id="lend-conv-preview" aria-live="polite" hidden></div>
+    <div class="form-group"><label class="form-label" for="lend-date">Date</label><input class="form-input" type="date" id="lend-date" /></div>
     <div class="form-group">
-      <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">Borrower(s) <span style="text-transform:none;font-weight:600;color:var(--primary);cursor:pointer;font-size:12px" onclick="toggleAllLendChips()">Select all / none</span></label>
+      <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">Borrower(s) <button class="link-btn" data-action="toggleAllLendChips">Select all / none</button></label>
       <div id="lend-chips" class="member-chips"></div>
     </div>
     <div class="form-group">
       <label class="form-label">Split Method</label>
       <div class="split-options">
-        <button class="split-opt active" data-split="equal"  onclick="selectLendSplit(this)">Equal</button>
-        <button class="split-opt"        data-split="custom" onclick="selectLendSplit(this)">Custom %</button>
+        <button class="split-opt active" data-split="equal"  data-action="selectLendSplit">Equal</button>
+        <button class="split-opt"        data-split="custom" data-action="selectLendSplit">Custom %</button>
       </div>
     </div>
     <div id="lend-custom-split-section" style="display:none">
       <div class="form-group"><label class="form-label">Custom Split (%)</label><div id="lend-custom-split-inputs"></div></div>
     </div>
-    <div class="form-group"><label class="form-label">Reason / Notes (optional)</label><input class="form-input" id="lend-notes" placeholder="e.g. taxi fare advance" /></div>
-    <button class="btn btn-accent btn-full" onclick="saveLend()">&#129309; Save Lend / Borrow</button>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-lend')">Cancel</button>
+    <div class="form-group"><label class="form-label" for="lend-notes">Reason / Notes (optional)</label><input class="form-input" id="lend-notes" placeholder="e.g. taxi fare advance" /></div>
+    <button class="btn btn-accent btn-full" data-action="saveLend">&#129309; Save Lend / Borrow</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Add Member -->
-<div class="modal-overlay" id="modal-add-member">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-add-member">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">Add Member</div>
-    <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="new-member-name" placeholder="Member name" /></div>
-    <div class="form-group"><label class="form-label">Email (optional)</label><input class="form-input" type="email" id="new-member-email" placeholder="email@example.com" /></div>
-    <button class="btn btn-primary btn-full" onclick="addMember()">Add Member</button>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-add-member')">Cancel</button>
+    <div class="form-group"><label class="form-label" for="new-member-name">Name</label><input class="form-input" id="new-member-name" placeholder="Member name" /></div>
+    <div class="form-group"><label class="form-label" for="new-member-email">Email (optional)</label><input class="form-input" type="email" id="new-member-email" placeholder="email@example.com" /></div>
+    <button class="btn btn-primary btn-full" data-action="addMember">Add Member</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Exchange Rates -->
-<div class="modal-overlay" id="modal-rates">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-rates">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">Exchange Rates</div>
     <div style="background:var(--pl);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:var(--primary);line-height:1.5">
-      &#127974; <strong>NRB Official Rates &#8212; June 26, 2026</strong><br>Pre-filled from Nepal Rastra Bank mid-rates. Edit any field to customise &#8212; saved per-trip in IndexedDB.
+      &#127974; <strong>NRB Official Rates &#8212; June 26, 2026</strong><br>Pre-filled from Nepal Rastra Bank mid-rates. Changing rates recalculates all past transactions in this trip, including settlements.
     </div>
     <p style="font-size:12px;color:var(--tx2);margin-bottom:12px">1 unit of each currency = how many <strong id="modal-base-label">NPR</strong>?</p>
     <div id="rate-inputs"></div>
     <div style="display:flex;gap:8px;margin-top:4px">
-      <button class="btn btn-primary btn-full" onclick="saveRates()">&#128190; Save Rates</button>
-      <button class="btn btn-secondary" style="flex-shrink:0;white-space:nowrap" onclick="resetToNRB()">&#8634; Reset</button>
+      <button class="btn btn-primary btn-full" data-action="saveRates">&#128190; Save Rates</button>
+      <button class="btn btn-secondary" style="flex-shrink:0;white-space:nowrap" data-action="resetToNRB">&#8634; Reset</button>
     </div>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-rates')">Cancel</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Manage Currencies (enable/disable + add custom currency) -->
-<div class="modal-overlay" id="modal-manage-currencies">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-manage-currencies">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">Manage Currencies</div>
@@ -470,1628 +286,93 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 
     <div class="section-title" style="font-size:14px;margin-bottom:8px">Add a New Currency</div>
     <div class="form-row">
-      <div class="form-group"><label class="form-label">Code</label><input class="form-input" id="new-cur-code" placeholder="e.g. NZD" maxlength="6" style="text-transform:uppercase" /></div>
-      <div class="form-group" style="flex:2"><label class="form-label">Name</label><input class="form-input" id="new-cur-name" placeholder="e.g. NZ Dollar" /></div>
+      <div class="form-group"><label class="form-label" for="new-cur-code">Code</label><input class="form-input" id="new-cur-code" placeholder="e.g. NZD" maxlength="6" style="text-transform:uppercase" /></div>
+      <div class="form-group" style="flex:2"><label class="form-label" for="new-cur-name">Name</label><input class="form-input" id="new-cur-name" placeholder="e.g. NZ Dollar" /></div>
     </div>
     <div class="form-group">
       <label class="form-label">Rate (1 unit = ? <span id="new-cur-base-label">NPR</span>)</label>
       <input class="form-input" type="number" id="new-cur-rate" inputmode="decimal" min="0" step="any" placeholder="e.g. 82.50" />
     </div>
-    <button class="btn btn-secondary btn-full" onclick="addCustomCurrency()">+ Add Currency</button>
-    <button class="btn btn-outline btn-full" style="margin-top:10px" onclick="closeModal('modal-manage-currencies')">Done</button>
+    <button class="btn btn-secondary btn-full" data-action="addCustomCurrency">+ Add Currency</button>
+    <button class="btn btn-outline btn-full" style="margin-top:10px" data-action="close">Done</button>
   </div>
 </div>
 
 <!-- MODAL: Backup -->
-<div class="modal-overlay" id="modal-backup">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-backup">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">Backup &amp; Restore</div>
     <div style="background:var(--pl);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--primary);margin-bottom:12px">
-      &#128190; All data (trips, expenses, custom rates &amp; currencies) is stored in <strong>IndexedDB</strong> on your device and persists automatically.
+      &#128190; Trips are saved only in this browser. Download a JSON backup before clearing browser data. Restoring replaces <strong>all trips</strong>.
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn btn-primary btn-full" onclick="backupData()">&#128229; Download Backup (JSON)</button>
-      <div class="form-group" style="margin-bottom:0"><label class="form-label">Restore from JSON backup</label><input type="file" id="restore-file" accept=".json" class="form-input" style="padding:8px" /></div>
-      <button class="btn btn-accent btn-full" onclick="restoreData()">&#128228; Restore from File</button>
+      <button class="btn btn-primary btn-full" data-action="backupData">&#128229; Download Backup (JSON)</button>
+      <button class="btn btn-outline btn-sm" data-action="manualBackup">Show backup text</button>
+      <div id="manual-backup-area" hidden>
+        <label class="form-label" for="manual-json">Manual backup</label>
+        <textarea class="form-textarea" id="manual-json" readonly></textarea>
+        <button class="btn btn-secondary btn-full" data-action="copyBackup">Copy to Clipboard</button>
+      </div>
+      <div class="form-group" style="margin-bottom:0"><label class="form-label" for="restore-file">Restore from JSON backup</label><input type="file" id="restore-file" accept=".json" class="form-input" style="padding:8px" /></div>
+      <button class="btn btn-accent btn-full" data-action="restoreData">&#128228; Restore from File</button>
       <div class="divider"></div>
-      <div class="form-group" style="margin-bottom:0"><label class="form-label">Import expenses from Excel</label><input type="file" id="import-excel-file" accept=".xlsx,.xls" class="form-input" style="padding:8px" /></div>
-      <button class="btn btn-outline btn-full" onclick="importFromExcel()">&#128202; Import from Excel</button>
+      <div class="form-group" style="margin-bottom:0"><label class="form-label" for="import-excel-file">Import expenses &amp; loans from Excel</label><input type="file" id="import-excel-file" accept=".xlsx,.xls" class="form-input" style="padding:8px" /></div>
+      <button class="btn btn-outline btn-full" data-action="importFromExcel">&#128202; Review Excel import</button>
+      <section id="import-preview" class="import-review" hidden>
+        <strong id="import-target"></strong>
+        <p id="import-counts" aria-live="polite"></p>
+        <div id="import-mapping"></div>
+        <ul id="import-errors"></ul>
+        <p>Only valid expenses and loans will be added, using this trip’s rates. Fix skipped rows in Excel and review again. Completed settlements are imported when present.</p>
+        <button class="btn btn-primary btn-full" id="import-confirm" data-action="confirmImport">Import valid records</button>
+        <button class="btn btn-outline btn-full" data-action="cancelImport">Cancel import</button>
+      </section>
       <div class="divider"></div>
       <div class="form-group" style="margin-bottom:0"><label class="form-label" style="color:var(--dan)">Danger zone</label></div>
-      <button class="btn btn-danger btn-full" onclick="deleteAllRecords()">&#128465; Delete All Records (this trip)</button>
+      <button class="btn btn-danger btn-full" data-action="deleteAllRecords">&#128465; Delete All Records (this trip)</button>
     </div>
-    <button class="btn btn-outline btn-full" style="margin-top:14px" onclick="closeModal('modal-backup')">Close</button>
+    <button class="btn btn-outline btn-full" style="margin-top:14px" data-action="close">Close</button>
   </div>
 </div>
 
 <!-- MODAL: Settle Up (supports partial + multi-currency settlement) -->
-<div class="modal-overlay" id="modal-settle">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-settle">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title" id="settle-modal-title">Settle Up</div>
     <div style="background:var(--pl);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--primary);margin-bottom:12px" id="settle-modal-remaining"></div>
-    <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="settle-date" /></div>
+    <div class="form-group"><label class="form-label" for="settle-date">Date</label><input class="form-input" type="date" id="settle-date" /></div>
     <label class="form-label" style="display:block;margin-bottom:6px">Amount(s) paid</label>
     <div id="settle-currency-rows"></div>
-    <button class="btn btn-secondary btn-sm" style="margin-top:2px" onclick="addSettleCurrencyRow()">&#10133; Add another currency</button>
+    <button class="btn btn-secondary btn-sm" style="margin-top:2px" data-action="addSettleCurrencyRow">&#10133; Add another currency</button>
     <div style="font-size:13px;margin-top:12px;padding:8px 10px;background:var(--bg);border-radius:8px" id="settle-modal-total"></div>
     <p style="font-size:11px;color:var(--txm);margin-top:8px">Tip: if this payment was only partial, or split across more than one currency, add a row for each currency — the remaining balance will carry forward automatically.</p>
-    <button class="btn btn-primary btn-full" style="margin-top:12px" onclick="confirmSettleModal()">&#9989; Record Settlement</button>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-settle')">Cancel</button>
+    <button class="btn btn-primary btn-full" style="margin-top:12px" data-action="confirmSettleModal">&#9989; Record Settlement</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Cancel</button>
   </div>
 </div>
 
 <!-- MODAL: Expense Detail -->
-<div class="modal-overlay" id="modal-expense-detail">
+<div class="modal-overlay" role="dialog" aria-modal="true" inert id="modal-expense-detail">
   <div class="modal">
     <div class="modal-handle"></div>
     <div id="expense-detail-content"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-secondary btn-full" id="detail-edit-btn">&#9999;&#65039; Edit</button>
-      <button class="btn btn-danger btn-full" id="detail-delete-btn">&#128465; Delete</button>
+      <button class="btn btn-secondary btn-full" id="detail-edit-btn" data-action="editExpense">&#9999;&#65039; Edit</button>
+      <button class="btn btn-danger btn-full" id="detail-delete-btn" data-action="deleteExpense">&#128465; Delete</button>
     </div>
-    <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="closeModal('modal-expense-detail')">Close</button>
+    <button class="btn btn-outline btn-full" style="margin-top:8px" data-action="close">Close</button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-<script>
-// ══════════════════════════════════════════════════════
-// SECURITY: HTML-escape helper — wrap ALL user-provided strings
-// (trip/member/expense names, notes, imported Excel text, etc.)
-// before they're injected via innerHTML, to prevent XSS.
-// ══════════════════════════════════════════════════════
-const esc = str => (str==null?'':str).toString().replace(/[&<>'"]/g, tag => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[tag]));
-
-// ══════════════════════════════════════════════════════
-// NRB OFFICIAL RATES  June 26, 2026
-// 1 unit foreign = X NPR (mid/buying rate)
-// ══════════════════════════════════════════════════════
-const NRB_RATES_NPR = {
-  USD:135.45, EUR:147.82, GBP:172.56, INR:1.60,
-  IDR:0.00820, THB:3.97, JPY:0.858,  AUD:87.54,
-  SGD:101.22,  MYR:30.61, CNY:18.68, KRW:0.0981,
-  CHF:156.62,  CAD:99.28, HKD:17.35, AED:36.87,
-  QAR:37.20,   SAR:36.12, SEK:13.25, DKK:19.81,
-};
-const CURRENCY_META = {
-  NPR:{n:'Nepali Rupee',f:'NPR'},       USD:{n:'US Dollar',f:'USD'},
-  EUR:{n:'Euro',f:'EUR'},               GBP:{n:'British Pound',f:'GBP'},
-  INR:{n:'Indian Rupee',f:'INR'},       IDR:{n:'Indonesian Rupiah',f:'IDR'},
-  THB:{n:'Thai Baht',f:'THB'},          JPY:{n:'Japanese Yen',f:'JPY'},
-  AUD:{n:'Australian Dollar',f:'AUD'}, SGD:{n:'Singapore Dollar',f:'SGD'},
-  MYR:{n:'Malaysian Ringgit',f:'MYR'}, CNY:{n:'Chinese Yuan',f:'CNY'},
-  KRW:{n:'South Korean Won',f:'KRW'},  CHF:{n:'Swiss Franc',f:'CHF'},
-  CAD:{n:'Canadian Dollar',f:'CAD'},   HKD:{n:'Hong Kong Dollar',f:'HKD'},
-  AED:{n:'UAE Dirham',f:'AED'},        QAR:{n:'Qatari Riyal',f:'QAR'},
-  SAR:{n:'Saudi Riyal',f:'SAR'},       SEK:{n:'Swedish Krona',f:'SEK'},
-  DKK:{n:'Danish Krone',f:'DKK'},
-};
-const CFLAGS = {NPR:'&#127475;&#127477;',USD:'&#127482;&#127480;',EUR:'&#127466;&#127482;',GBP:'&#127468;&#127463;',INR:'&#127470;&#127475;',IDR:'&#127470;&#127465;',THB:'&#127481;&#127469;',JPY:'&#127471;&#127477;',AUD:'&#127462;&#127482;',SGD:'&#127480;&#127468;',MYR:'&#127474;&#127486;',CNY:'&#127464;&#127475;',KRW:'&#127472;&#127479;',CHF:'&#127464;&#127469;',CAD:'&#127464;&#127462;',HKD:'&#127469;&#127472;',AED:'&#127462;&#127466;',QAR:'&#127478;&#127462;',SAR:'&#127480;&#127462;',SEK:'&#127480;&#127466;',DKK:'&#127465;&#127472;'};
-const CAT_ICONS  = {food:'&#127869;',transport:'&#128652;',lodging:'&#127976;',activity:'&#127881;',shopping:'&#128717;',health:'&#128138;',drinks:'&#127865;',misc:'&#128230;',lend:'&#129309;',settlement:'&#9989;'};
-const CAT_LABELS = {food:'Food',transport:'Transport',lodging:'Lodging',activity:'Activity',shopping:'Shopping',health:'Health',drinks:'Drinks',misc:'Misc',lend:'Lend/Borrow',settlement:'Settlement'};
-// Categories that represent money movement between members rather than trip spending —
-// excluded from "Total Spent"/"Per Person"/Daily Summary, but still included in calcBalances()
-// so they correctly net against outstanding debts.
-const NON_SPEND_CATEGORIES = ['lend','settlement'];
-const COLORS = ['#1a6b4a','#2563eb','#7c3aed','#db2777','#ea580c','#0891b2','#65a30d','#ca8a04','#0e7490'];
-
-// ─── Rate utilities ────────────────────────────────────
-// trip.rates / customCurrencies live alongside trip.baseCurrency.
-// All rates are stored as "1 unit of CUR = X trip.baseCurrency".
-function buildDefaultRates(base) {
-  if (base === 'NPR') return {...NRB_RATES_NPR};
-  const baseNPR = NRB_RATES_NPR[base] || 1;
-  const r = { NPR: parseFloat((1/baseNPR).toFixed(8)) };
-  for (const [c,v] of Object.entries(NRB_RATES_NPR)) {
-    if (c===base) continue;
-    r[c] = parseFloat((v/baseNPR).toFixed(8));
-  }
-  return r;
-}
-function allCurrencyMeta(trip) {
-  // Merge built-in currency metadata with any custom currencies added for this trip
-  return {...CURRENCY_META, ...(trip?.customCurrencyMeta||{})};
-}
-function toBase(amt, cur, trip) {
-  if (!amt) return 0;
-  if (cur === trip.baseCurrency) return amt;
-  const r = (trip.rates||{})[cur];
-  return r ? amt*r : amt;
-}
-// Convert an amount in `cur` to the chosen DISPLAY currency, pivoting through trip.baseCurrency.
-function toDisplay(amt, cur, trip, displayCur) {
-  if (!amt) return 0;
-  const dc = displayCur || trip.baseCurrency;
-  const baseAmt = toBase(amt, cur, trip);
-  if (dc === trip.baseCurrency) return baseAmt;
-  const rateDisplayToBase = (trip.rates||{})[dc]; // 1 dc = rateDisplayToBase base
-  if (!rateDisplayToBase) return baseAmt; // no rate available — fall back to base amount
-  return baseAmt / rateDisplayToBase;
-}
-// "1 cur = X displayCur" — reads naturally next to an amount in `cur`
-function effectiveRate(cur, trip, displayCur) {
-  const dc = displayCur || trip.baseCurrency;
-  if (cur === dc) return 1;
-  return toDisplay(1, cur, trip, dc);
-}
-function getEnabledCurrencies(trip) {
-  if (trip.enabledCurrencies && trip.enabledCurrencies.length) return trip.enabledCurrencies;
-  return Object.keys(allCurrencyMeta(trip));
-}
-function isCurrencyEnabled(trip, cur) {
-  if (cur === trip.baseCurrency) return true;
-  return getEnabledCurrencies(trip).includes(cur);
-}
-
-function genId() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function avatarColor(n) { n=(n||'?'); let h=0; for(let c of n) h=(h*31+c.charCodeAt(0))&0xffffff; return COLORS[h%COLORS.length]; }
-function avatarInitials(n) { n=(n||'').trim(); if(!n) return '?'; return n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
-function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
-function fmt(n, cur) {
-  const abs=Math.abs(n||0);
-  if(['IDR','KRW','JPY','CLP','VND'].includes(cur)) return cur+' '+Math.round(abs).toLocaleString();
-  return cur+' '+(abs>=10000?abs.toLocaleString('en',{maximumFractionDigits:0}):abs.toFixed(2));
-}
-// Exchange rates for low-value currencies (e.g. 1 IDR = 0.0082 NPR) lose meaningful precision
-// if truncated to a fixed 4 decimals. Scale decimal places to the rate's magnitude instead —
-// up to 8 decimals for very small rates, down to 2 for large ones.
-function formatRate(rate){
-  const abs=Math.abs(rate||0);
-  if(abs===0) return '0';
-  if(abs<0.001) return abs.toFixed(8);
-  if(abs<1) return abs.toFixed(6);
-  if(abs<100) return abs.toFixed(4);
-  return abs.toFixed(2);
-}
-// Robust date validator/normaliser: returns YYYY-MM-DD or falls back to today.
-// Used by Excel import to guard against Excel's 1900 leap-year serial bug and
-// any locale/timezone weirdness that could otherwise inject "Invalid Date" into records.
-//
-// IMPORTANT: the old version used `val.trim().length===10` as a proxy for "this is an
-// ISO YYYY-MM-DD string". That's a false positive for any DD/MM/YYYY string (also 10 chars,
-// e.g. "20/06/2026"), which produced "20/06/2026T00:00:00" — unparseable by `new Date()` —
-// silently falling back to today for essentially every row on a DD/MM/YYYY locale (Nepal's
-// default). That's the exact mechanism that sent every re-imported row to today's date and
-// defeated date-based de-duplication. Each format is now matched explicitly instead of guessed.
-function safeDateString(val) {
-  let d = null;
-  if (val instanceof Date) {
-    d = val;
-  } else if (typeof val === 'number' && isFinite(val)) {
-    // Excel serial date number
-    try { const f = XLSX.SSF.format('yyyy-mm-dd', val); d = new Date(f+'T00:00:00'); } catch(e) { d = null; }
-  } else if (typeof val === 'string' && val.trim()) {
-    const s = val.trim();
-    let m;
-    // 1) ISO format: YYYY-MM-DD (optionally with a time/zone suffix) — unambiguous, parse directly
-    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) {
-      d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3]));
-    }
-    // 2) A plain number saved as text — Excel serial date that got stored/re-saved as a string
-    else if (/^\d{4,6}(\.\d+)?$/.test(s)) {
-      try { const f = XLSX.SSF.format('yyyy-mm-dd', parseFloat(s)); d = new Date(f+'T00:00:00'); } catch(e) { d = null; }
-    }
-    // 3) Separated D/M/Y or M/D/Y, e.g. "20/06/2026", "6-20-2026", "20.06.2026"
-    else if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))) {
-      let a=+m[1], b=+m[2], y=+m[3];
-      if (y < 100) y += (y < 70 ? 2000 : 1900);
-      let day, month;
-      if (a > 12 && b <= 12) { day = a; month = b; }        // only valid as D/M/Y
-      else if (b > 12 && a <= 12) { day = b; month = a; }    // only valid as M/D/Y
-      else { day = a; month = b; }                            // ambiguous (both ≤12) — default to D/M/Y (app's Nepal locale)
-      d = new Date(Date.UTC(y, month-1, day));
-    }
-    // 4) Fallback — let the JS parser try (e.g. "20 Jun 2026", "June 20, 2026")
-    else {
-      const parsed = new Date(s);
-      if (!isNaN(parsed.getTime())) d = parsed;
-    }
-  }
-  if (!d || isNaN(d.getTime())) return new Date().toISOString().slice(0,10);
-  const iso = d.toISOString().slice(0,10);
-  // Sanity bound: reject absurd years (e.g. 1899 from Excel's epoch bug) and fall back to today
-  const year = d.getFullYear();
-  if (year < 1990 || year > 2100) return new Date().toISOString().slice(0,10);
-  return iso;
-}
-
-// ══════════════════════════════════════════════════════
-// INDEXEDDB  (stores: trips, rates, appstate)
-// ══════════════════════════════════════════════════════
-const DB_NAME='TripSplitDB', DB_VER=3;
-let db=null;
-function openDB(){
-  return new Promise((res,rej)=>{
-    const req=indexedDB.open(DB_NAME,DB_VER);
-    req.onupgradeneeded=e=>{
-      const d=e.target.result;
-      if(!d.objectStoreNames.contains('trips'))    d.createObjectStore('trips',{keyPath:'id'});
-      if(!d.objectStoreNames.contains('appstate')) d.createObjectStore('appstate',{keyPath:'key'});
-      if(!d.objectStoreNames.contains('rates'))    d.createObjectStore('rates',{keyPath:'tripId'});
-    };
-    req.onsuccess=e=>{db=e.target.result;res(db);};
-    req.onerror=e=>rej(e.target.error);
-  });
-}
-function idbGet(s,k){return new Promise((r,j)=>{const q=db.transaction(s,'readonly').objectStore(s).get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});}
-function idbPut(s,v){return new Promise((r,j)=>{const q=db.transaction(s,'readwrite').objectStore(s).put(v);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});}
-function idbDelete(s,k){return new Promise((r,j)=>{const q=db.transaction(s,'readwrite').objectStore(s).delete(k);q.onsuccess=()=>r();q.onerror=()=>j(q.error);});}
-function idbGetAll(s){return new Promise((r,j)=>{const q=db.transaction(s,'readonly').objectStore(s).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);});}
-
-let state={trips:[],activeTrip:null};
-let displayCurrency=null;      // currency Expenses/Settle tabs are currently shown in; null = trip base currency
-let expenseViewMode='list';    // 'list' | 'table'
-let settleViewMode='list';     // 'list' | 'table'
-let expenseSearchTerm='';
-
-async function loadFromIDB(){
-  state.trips=await idbGetAll('trips')||[];
-  const a=await idbGet('appstate','activeTrip');
-  state.activeTrip=a?a.value:null;
-  const dm=await idbGet('appstate','darkMode');
-  if(dm && dm.value){document.body.classList.add('dark-mode');document.getElementById('dark-toggle-btn').textContent='\u2600\uFE0F';}
-  for(const trip of state.trips){
-    const saved=await idbGet('rates',trip.id);
-    if(saved){
-      trip.rates=saved.rates; trip.ratesSource=saved.source||'NRB 2026-06-26'; trip.ratesCustom=saved.custom||false;
-      trip.enabledCurrencies=saved.enabledCurrencies||null;
-      trip.customCurrencyMeta=saved.customCurrencyMeta||{};
-    } else {
-      trip.rates=buildDefaultRates(trip.baseCurrency);
-      trip.ratesSource='NRB 2026-06-06'; trip.ratesCustom=false;
-      trip.enabledCurrencies=null; trip.customCurrencyMeta={};
-      await idbPut('rates',{tripId:trip.id,rates:trip.rates,source:'NRB 2026-06-26',custom:false,enabledCurrencies:null,customCurrencyMeta:{}});
-    }
-  }
-}
-async function saveTripToDB(trip){
-  const s={...trip};
-  delete s.rates; delete s.ratesSource; delete s.ratesCustom; delete s.enabledCurrencies; delete s.customCurrencyMeta;
-  await idbPut('trips',s);
-}
-async function saveRatesToDB(tripId,rates,custom){
-  const trip=state.trips.find(t=>t.id===tripId);
-  const source=custom?'Custom (edited)':'NRB 2026-06-26';
-  await idbPut('rates',{tripId,rates,source,custom,enabledCurrencies:trip?.enabledCurrencies||null,customCurrencyMeta:trip?.customCurrencyMeta||{}});
-  if(trip){trip.rates=rates;trip.ratesSource=source;trip.ratesCustom=custom;}
-}
-async function saveCurrencySettingsToDB(tripId){
-  const trip=state.trips.find(t=>t.id===tripId); if(!trip) return;
-  await idbPut('rates',{tripId,rates:trip.rates,source:trip.ratesSource,custom:trip.ratesCustom,enabledCurrencies:trip.enabledCurrencies||null,customCurrencyMeta:trip.customCurrencyMeta||{}});
-}
-async function saveActiveTripState(){await idbPut('appstate',{key:'activeTrip',value:state.activeTrip});}
-
-// ══════════════════════════════════════════════════════
-// DARK MODE
-// ══════════════════════════════════════════════════════
-async function toggleDarkMode(){
-  const on=document.body.classList.toggle('dark-mode');
-  document.getElementById('dark-toggle-btn').textContent=on?'\u2600\uFE0F':'\uD83C\uDF19';
-  await idbPut('appstate',{key:'darkMode',value:on});
-}
-
-// ══════════════════════════════════════════════════════
-// NAV
-// ══════════════════════════════════════════════════════
-function switchTab(name,btn){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.tab-item').forEach(b=>b.classList.remove('active'));
-  document.getElementById('screen-'+name).classList.add('active');
-  btn.classList.add('active');
-  if(name==='expenses'){populateCurrencyDropdown('exp-display-currency');renderExpenses();}
-  if(name==='settle'){populateCurrencyDropdown('settle-display-currency');renderSettlement();}
-  if(name==='members')renderMembers();
-}
-function openModal(id){
-  document.getElementById(id).classList.add('open');
-  if(id==='modal-add-expense') populateExpenseModal();
-  if(id==='modal-rates')       populateRatesModal();
-}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
-document.querySelectorAll('.modal-overlay').forEach(ov=>{ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open');});});
-
-// ══════════════════════════════════════════════════════
-// CURRENCY DROPDOWN (shared by Expenses + Settle tabs)
-// ══════════════════════════════════════════════════════
-function populateCurrencyDropdown(selectId){
-  const trip=getActiveTrip(); const sel=document.getElementById(selectId); if(!trip||!sel)return;
-  const meta=allCurrencyMeta(trip);
-  const enabled=getEnabledCurrencies(trip).filter(c=>meta[c]);
-  const cur = displayCurrency && enabled.includes(displayCurrency) ? displayCurrency : trip.baseCurrency;
-  displayCurrency = cur;
-  sel.innerHTML = enabled.map(c=>'<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+(CFLAGS[c]||'')+' '+esc(c)+(c===trip.baseCurrency?' (base)':'')+'</option>').join('');
-}
-function onDisplayCurrencyChange(val){
-  displayCurrency=val;
-  // keep both dropdowns (Expenses & Settle) in sync
-  ['exp-display-currency','settle-display-currency'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=val;});
-  renderExpenses();
-  renderSettlement();
-}
-
-// ══════════════════════════════════════════════════════
-// TRIPS
-// ══════════════════════════════════════════════════════
-function onBaseCurChange(){
-  const base=document.getElementById('new-trip-currency').value;
-  const el=document.getElementById('base-rate-preview');
-  const nprRate=NRB_RATES_NPR[base];
-  el.innerHTML=base==='NPR'
-    ? '&#127974; <strong>NRB rates (June 26, 2026)</strong> will be pre-loaded. Customise anytime in Members tab.'
-    : '&#127974; <strong>NRB cross-rates</strong> computed via 1&nbsp;'+esc(base)+'&nbsp;=&nbsp;'+nprRate+'&nbsp;NPR. All rates pre-loaded &#8212; edit anytime.';
-}
-async function createTrip(){
-  const name=document.getElementById('new-trip-name').value.trim();
-  if(!name){showToast('Enter a trip name');return;}
-  const base=document.getElementById('new-trip-currency').value;
-  const members=document.getElementById('new-trip-members').value.split(',').map(m=>m.trim()).filter(Boolean).map(m=>({id:genId(),name:m,email:''}));
-  const trip={id:genId(),name,start:document.getElementById('new-trip-start').value,end:document.getElementById('new-trip-end').value,
-    destination:document.getElementById('new-trip-dest').value.trim(),baseCurrency:base,members,expenses:[],createdAt:new Date().toISOString()};
-  trip.rates=buildDefaultRates(base); trip.ratesSource='NRB 2026-06-26'; trip.ratesCustom=false;
-  trip.enabledCurrencies=null; trip.customCurrencyMeta={};
-  state.trips.unshift(trip);
-  await saveTripToDB(trip);
-  await idbPut('rates',{tripId:trip.id,rates:trip.rates,source:'NRB 2026-06-26',custom:false,enabledCurrencies:null,customCurrencyMeta:{}});
-  closeModal('modal-new-trip');
-  ['new-trip-name','new-trip-members','new-trip-dest'].forEach(id=>document.getElementById(id).value='');
-  renderTrips(); showToast('Trip created with NRB rates loaded!');
-}
-function getActiveTrip(){return state.trips.find(t=>t.id===state.activeTrip)||null;}
-async function selectTrip(id){
-  state.activeTrip=id; displayCurrency=null;
-  await saveActiveTripState(); renderTrips();
-  const t=getActiveTrip(); document.getElementById('active-trip-name').textContent=t?'\u2014 '+esc(t.name):'';
-}
-async function deleteTrip(id){
-  if(!confirm('Delete this trip and all its expenses?'))return;
-  state.trips=state.trips.filter(t=>t.id!==id);
-  await idbDelete('trips',id);await idbDelete('rates',id);
-  if(state.activeTrip===id){state.activeTrip=null;await saveActiveTripState();}
-  document.getElementById('active-trip-name').textContent='';
-  renderTrips();showToast('Trip deleted');
-}
-function renderTrips(){
-  const el=document.getElementById('trips-list');
-  if(!state.trips.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">&#128506;</div><div class="empty-title">No trips yet</div><div class="empty-desc">Tap "New Trip" to begin.</div></div>';return;}
-  el.innerHTML=state.trips.map(trip=>{
-    const total=(trip.expenses||[]).filter(e=>!NON_SPEND_CATEGORIES.includes(e.category)).reduce((s,e)=>s+toBase(e.amount,e.currency,trip),0);
-    const sel=trip.id===state.activeTrip;
-    return '<div class="trip-card '+(sel?'selected':'')+'" onclick="selectTrip(\''+trip.id+'\')">'
-      +'<div style="display:flex;justify-content:space-between;align-items:flex-start">'
-      +'<div><div class="trip-name">'+esc(trip.name)+'</div>'
-      +'<div class="trip-meta">'+esc(trip.destination||'')+(trip.start?' &middot; '+esc(trip.start):'')+'</div></div>'
-      +'<div style="display:flex;gap:6px;align-items:center">'+(sel?'<span class="pill pill-green">Active</span>':'')
-      +'<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteTrip(\''+trip.id+'\')">&#128465;</button></div></div>'
-      +'<div class="trip-stats">'
-      +'<div class="trip-stat"><strong>'+fmt(total,trip.baseCurrency)+'</strong> total</div>'
-      +'<div class="trip-stat"><strong>'+((trip.expenses||[]).filter(e=>!NON_SPEND_CATEGORIES.includes(e.category)).length)+'</strong> expenses</div>'
-      +'<div class="trip-stat"><strong>'+((trip.members||[]).length)+'</strong> members</div>'
-      +(trip.ratesCustom?'<span class="pill pill-amber">custom rates</span>':'')
-      +'</div></div>';
-  }).join('');
-}
-
-// ══════════════════════════════════════════════════════
-// EXPENSE MODAL
-// ══════════════════════════════════════════════════════
-function populateExpenseModal(expToEdit){
-  const trip=getActiveTrip();if(!trip)return;
-  document.getElementById('expense-modal-title').textContent=expToEdit?'Edit Expense':'Add Expense';
-  document.getElementById('edit-expense-id').value=expToEdit?expToEdit.id:'';
-  const meta=allCurrencyMeta(trip);
-  const enabled=getEnabledCurrencies(trip).filter(c=>meta[c]);
-  const allCurs=[trip.baseCurrency,...enabled].filter((v,i,a)=>a.indexOf(v)===i);
-  document.getElementById('exp-currency').innerHTML=allCurs.map(c=>'<option value="'+esc(c)+'">'+(CFLAGS[c]||'')+' '+esc(c)+' &#8212; '+esc(meta[c]?.n||c)+'</option>').join('');
-  document.getElementById('exp-paidby').innerHTML=(trip.members||[]).map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('');
-  document.getElementById('split-chips').innerHTML=(trip.members||[]).map(m=>'<div class="member-chip selected" data-id="'+m.id+'" onclick="toggleChip(this)">'+esc(m.name)+'</div>').join('');
-  document.getElementById('exp-date').value=new Date().toISOString().slice(0,10);
-  document.getElementById('conv-preview').style.display='none';
-  if(expToEdit){
-    document.querySelectorAll('#cat-picker .cat-btn').forEach(b=>b.classList.toggle('active',b.dataset.cat===expToEdit.category));
-    document.getElementById('exp-desc').value=expToEdit.description;
-    document.getElementById('exp-amount').value=expToEdit.amount;
-    document.getElementById('exp-currency').value=expToEdit.currency;
-    document.getElementById('exp-date').value=expToEdit.date;
-    document.getElementById('exp-paidby').value=expToEdit.paidBy;
-    document.getElementById('exp-notes').value=expToEdit.notes||'';
-    document.querySelectorAll('#split-chips .member-chip').forEach(c=>c.classList.toggle('selected',(expToEdit.splitBetween||[]).includes(c.dataset.id)));
-    const sm=expToEdit.splitMethod||'equal';
-    document.querySelectorAll('#modal-add-expense .split-opt').forEach(b=>b.classList.toggle('active',b.dataset.split===sm));
-    document.getElementById('custom-split-section').style.display=sm==='custom'?'block':'none';
-    if(sm==='custom')updateCustomInputs(expToEdit.customSplits);
-    updateConvPreview();
-  } else {
-    document.getElementById('exp-desc').value='';document.getElementById('exp-amount').value='';document.getElementById('exp-notes').value='';
-    const lastCat=trip.lastUsed?.category;
-    const lastCur=trip.lastUsed?.currency;
-    const lastPaidBy=trip.lastUsed?.paidBy;
-    const defaultCatBtn = lastCat ? document.querySelector('#cat-picker .cat-btn[data-cat="'+lastCat+'"]') : document.querySelector('#cat-picker .cat-btn');
-    document.querySelectorAll('#cat-picker .cat-btn').forEach(b=>b.classList.toggle('active', b===defaultCatBtn));
-    document.querySelectorAll('#modal-add-expense .split-opt').forEach((b,i)=>b.classList.toggle('active',i===0));
-    document.getElementById('custom-split-section').style.display='none';
-    document.getElementById('exp-currency').value = (lastCur && allCurs.includes(lastCur)) ? lastCur : trip.baseCurrency;
-    if (lastPaidBy && trip.members.some(m=>m.id===lastPaidBy)) document.getElementById('exp-paidby').value = lastPaidBy;
-    // Autofill description with the category name for quick entry; user can still edit it freely
-    autofillDescriptionFromCategory(defaultCatBtn?.dataset.cat || 'food');
-    // iOS focus fix: focus synchronously within this click-triggered call chain (no setTimeout),
-    // since async focus calls detached from the user gesture often fail to raise the keyboard on iOS Safari.
-    document.getElementById('exp-amount').focus();
-  }
-}
-// Autofill the description field with the category's label when a category is picked,
-// but only if the user hasn't already typed a custom description (so we never clobber their input).
-function autofillDescriptionFromCategory(cat){
-  const descEl=document.getElementById('exp-desc');
-  const currentVal=descEl.value.trim();
-  const isBlankOrPreviousCatLabel = !currentVal || Object.values(CAT_LABELS).includes(currentVal);
-  if (isBlankOrPreviousCatLabel) descEl.value = CAT_LABELS[cat] || '';
-}
-function updateConvPreview(){
-  const trip=getActiveTrip();if(!trip)return;
-  const amt=parseFloat(document.getElementById('exp-amount').value);
-  const cur=document.getElementById('exp-currency').value;
-  const prev=document.getElementById('conv-preview');
-  if(!amt||cur===trip.baseCurrency){prev.style.display='none';return;}
-  const rate=(trip.rates||{})[cur];
-  if(!rate){prev.style.display='';prev.textContent='No rate set for '+cur+' \u2014 add it in Members tab.';return;}
-  prev.style.display='';
-  prev.innerHTML='&#8776; <strong>'+fmt(toBase(amt,cur,trip),trip.baseCurrency)+'</strong>&nbsp;<span style="font-size:11px;opacity:.7">(1 '+esc(cur)+' = '+rate+' '+esc(trip.baseCurrency)+')</span>';
-}
-function selectCat(btn){
-  document.querySelectorAll('#cat-picker .cat-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  autofillDescriptionFromCategory(btn.dataset.cat);
-}
-function selectSplit(btn){
-  document.querySelectorAll('#modal-add-expense .split-opt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
-  document.getElementById('custom-split-section').style.display=btn.dataset.split==='custom'?'block':'none';
-  if(btn.dataset.split==='custom')updateCustomInputs();
-}
-function toggleChip(chip){
-  chip.classList.toggle('selected');
-  const scope = chip.closest('#modal-lend') ? '#modal-lend' : '#modal-add-expense';
-  if(document.querySelector(scope+' .split-opt.active')?.dataset.split==='custom'){
-    if(scope==='#modal-lend') updateLendCustomInputs(); else updateCustomInputs();
-  }
-}
-function toggleAllChips(){
-  const chips=[...document.querySelectorAll('#split-chips .member-chip')];
-  const allSelected=chips.every(c=>c.classList.contains('selected'));
-  chips.forEach(c=>c.classList.toggle('selected', !allSelected));
-  if(document.querySelector('#modal-add-expense .split-opt.active')?.dataset.split==='custom')updateCustomInputs();
-}
-function updateCustomInputs(existing){
-  const trip=getActiveTrip();if(!trip)return;
-  const sel=[...document.querySelectorAll('#split-chips .member-chip.selected')].map(c=>c.dataset.id);
-  document.getElementById('custom-split-inputs').innerHTML=sel.map(id=>{
-    const m=trip.members.find(m=>m.id===id);const v=existing?.[id]||(100/(sel.length||1)).toFixed(1);
-    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="flex:1;font-size:14px">'+esc(m?.name||id)+'</span><input class="form-input" type="number" inputmode="decimal" data-member="'+id+'" value="'+v+'" min="0" max="100" step="0.1" style="width:76px;text-align:right;padding:7px 8px;font-size:15px" oninput="updateSplitTotal(\'custom-split-inputs\',\'custom-split-total\')" /><span style="color:var(--tx2);font-size:13px">%</span></div>';
-  }).join('') + '<div id="custom-split-total" style="font-size:12px;font-weight:600;text-align:right;margin-top:2px"></div>';
-  updateSplitTotal('custom-split-inputs','custom-split-total');
-}
-// Shows a live running total of custom split % inputs, colored green at 100% or red otherwise,
-// so the mismatch is visible before the user tries to save.
-function updateSplitTotal(inputsContainerId, totalElId){
-  const inputs=document.querySelectorAll('#'+inputsContainerId+' input');
-  const sum=[...inputs].reduce((s,inp)=>s+(parseFloat(inp.value)||0),0);
-  const el=document.getElementById(totalElId);if(!el)return;
-  const ok=Math.abs(sum-100)<=0.5;
-  el.style.color=ok?'var(--suc)':'var(--dan)';
-  el.textContent='Total: '+sum.toFixed(1)+'%'+(ok?' \u2713':' (must equal 100%)');
-}
-async function saveExpense(){
-  const trip=getActiveTrip();if(!trip){showToast('No active trip');return;}
-  const desc=document.getElementById('exp-desc').value.trim();
-  const amount=parseFloat(document.getElementById('exp-amount').value);
-  const currency=document.getElementById('exp-currency').value;
-  const date=document.getElementById('exp-date').value;
-  const paidBy=document.getElementById('exp-paidby').value;
-  if(!desc){showToast('Enter a description');return;}
-  if(isNaN(amount) || amount<0){showToast('Enter a valid amount');return;}
-  if(!date){showToast('Pick a date');return;}
-  const category=document.querySelector('#cat-picker .cat-btn.active')?.dataset.cat||'misc';
-  const splitMethod=document.querySelector('#modal-add-expense .split-opt.active')?.dataset.split||'equal';
-  const splitBetween=[...document.querySelectorAll('#split-chips .member-chip.selected')].map(c=>c.dataset.id);
-  if(!splitBetween.length){showToast('Select at least one member');return;}
-  let customSplits={};
-  if(splitMethod==='custom'){
-    document.querySelectorAll('#custom-split-inputs input').forEach(inp=>{customSplits[inp.dataset.member]=parseFloat(inp.value)||0;});
-    const sum=Object.values(customSplits).reduce((s,v)=>s+v,0);
-    if(Math.abs(sum-100)>0.5){showToast('Custom split must total 100% (currently '+sum.toFixed(1)+'%)');return;}
-  }
-  const editId=document.getElementById('edit-expense-id').value;
-  const expense={id:editId||genId(),description:desc,amount,currency,date,paidBy,category,splitMethod,splitBetween,customSplits,notes:document.getElementById('exp-notes').value.trim(),createdAt:new Date().toISOString()};
-  if(editId){const i=trip.expenses.findIndex(e=>e.id===editId);if(i>=0)trip.expenses[i]=expense;}
-  else{if(!trip.expenses)trip.expenses=[];trip.expenses.push(expense);}
-  trip.lastUsed={category,currency,paidBy};
-  await saveTripToDB(trip);
-  closeModal('modal-add-expense');renderExpenses();renderSettlement();
-  showToast(editId?'Expense updated':'Expense added');
-}
-async function deleteExpense(id){
-  const trip=getActiveTrip();if(!trip)return;
-  trip.expenses=trip.expenses.filter(e=>e.id!==id);
-  await saveTripToDB(trip);closeModal('modal-expense-detail');renderExpenses();renderSettlement();showToast('Expense deleted');
-}
-function editExpense(id){const trip=getActiveTrip();const exp=trip?.expenses.find(e=>e.id===id);if(!exp)return;closeModal('modal-expense-detail');openModal('modal-add-expense');populateExpenseModal(exp);}
-function showExpenseDetail(id){
-  const trip=getActiveTrip();const exp=trip?.expenses.find(e=>e.id===id);if(!exp)return;
-  const paid=trip.members.find(m=>m.id===exp.paidBy);
-  const snames=(exp.splitBetween||[]).map(id=>trip.members.find(m=>m.id===id)?.name).filter(Boolean);
-  const base=toBase(exp.amount,exp.currency,trip);const rate=(trip.rates||{})[exp.currency];
-  document.getElementById('expense-detail-content').innerHTML=
-    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">'
-    +'<div style="font-size:34px">'+CAT_ICONS[exp.category]+'</div>'
-    +'<div><div style="font-size:18px;font-weight:700">'+esc(exp.description)+'</div>'
-    +'<div style="color:var(--tx2);font-size:13px">'+esc(exp.date)+' &middot; '+esc(CAT_LABELS[exp.category]||exp.category)+'</div></div></div>'
-    +'<div style="background:var(--pl);border-radius:10px;padding:12px;margin-bottom:12px;text-align:center">'
-    +'<div style="font-size:26px;font-weight:800;color:var(--primary)">'+fmt(exp.amount,exp.currency)+'</div>'
-    +(exp.currency!==trip.baseCurrency?'<div style="font-size:13px;color:var(--tx2)">&#8776; '+fmt(base,trip.baseCurrency)+' <span style="font-size:11px">(rate: '+rate+')</span></div>':'')
-    +'</div>'
-    +'<table style="width:100%;font-size:13px">'
-    +'<tr><td style="color:var(--tx2);padding:4px 0">Paid by</td><td style="text-align:right;font-weight:600">'+esc(paid?.name||'?')+'</td></tr>'
-    +'<tr><td style="color:var(--tx2);padding:4px 0">Split</td><td style="text-align:right">'+esc(exp.splitMethod||'equal')+'</td></tr>'
-    +'<tr><td style="color:var(--tx2);padding:4px 0;vertical-align:top">Between</td><td style="text-align:right">'+esc(snames.join(', '))+'</td></tr>'
-    +(exp.notes?'<tr><td style="color:var(--tx2);padding:4px 0;vertical-align:top">Notes</td><td style="text-align:right">'+esc(exp.notes)+'</td></tr>':'')
-    +'</table>';
-  document.getElementById('detail-edit-btn').onclick=()=>editExpense(id);
-  document.getElementById('detail-delete-btn').onclick=()=>{if(confirm('Delete this expense?'))deleteExpense(id);};
-  openModal('modal-expense-detail');
-}
-
-// ─── Duplicate last transaction ───
-function duplicateLastTransaction(){
-  const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-  const realExpenses=(trip.expenses||[]).filter(e=>!NON_SPEND_CATEGORIES.includes(e.category));
-  if(!realExpenses.length){showToast('No previous transaction to duplicate');return;}
-  const last=[...realExpenses].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''))[0];
-  openModal('modal-add-expense');
-  populateExpenseModal();
-  document.querySelectorAll('#cat-picker .cat-btn').forEach(b=>b.classList.toggle('active',b.dataset.cat===last.category));
-  document.getElementById('exp-desc').value=last.description;
-  document.getElementById('exp-amount').value=last.amount;
-  document.getElementById('exp-currency').value=last.currency;
-  document.getElementById('exp-date').value=new Date().toISOString().slice(0,10);
-  // Guard against a payer who has since been removed from the trip — fall back to the first
-  // current member rather than silently leaving an unmatched value on the <select>.
-  const currentMemberIds=new Set((trip.members||[]).map(m=>m.id));
-  document.getElementById('exp-paidby').value = currentMemberIds.has(last.paidBy) ? last.paidBy : (trip.members[0]?.id||'');
-  document.getElementById('exp-notes').value=last.notes||'';
-  // Rebuild the split list using only members who still exist on this trip; if everyone
-  // originally in the split has since been removed, default to selecting all current members.
-  let validSplitBetween=(last.splitBetween||[]).filter(id=>currentMemberIds.has(id));
-  if(!validSplitBetween.length) validSplitBetween=[...currentMemberIds];
-  document.querySelectorAll('#split-chips .member-chip').forEach(c=>c.classList.toggle('selected',validSplitBetween.includes(c.dataset.id)));
-  const sm=last.splitMethod||'equal';
-  document.querySelectorAll('#modal-add-expense .split-opt').forEach(b=>b.classList.toggle('active',b.dataset.split===sm));
-  document.getElementById('custom-split-section').style.display=sm==='custom'?'block':'none';
-  // Only reuse the old custom split percentages if the member set is unchanged; otherwise the
-  // percentages would no longer sum to 100% or reference stale IDs, so recompute an even split.
-  const sameMemberSet = last.splitBetween && last.splitBetween.length===validSplitBetween.length && last.splitBetween.every(id=>validSplitBetween.includes(id));
-  if(sm==='custom')updateCustomInputs(sameMemberSet?last.customSplits:null);
-  updateConvPreview();
-  const amtField=document.getElementById('exp-amount');
-  amtField.focus(); amtField.select();
-  showToast('Duplicated \u2014 edit the amount and save');
-}
-
-// ─── Search ───
-function onExpenseSearchInput(){
-  expenseSearchTerm=document.getElementById('expense-search').value.trim().toLowerCase();
-  document.getElementById('expense-search-clear').style.display=expenseSearchTerm?'block':'none';
-  renderExpenses();
-}
-function clearExpenseSearch(){
-  expenseSearchTerm='';
-  document.getElementById('expense-search').value='';
-  document.getElementById('expense-search-clear').style.display='none';
-  renderExpenses();
-}
-
-let activeCatFilter='all';
-function filterByCat(btn,cat){document.querySelectorAll('#cat-filter-tabs .scroll-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');activeCatFilter=cat;renderExpenses();}
-
-function toggleExpenseView(){
-  expenseViewMode = expenseViewMode==='list' ? 'table' : 'list';
-  document.getElementById('exp-view-toggle').innerHTML = expenseViewMode==='list' ? '&#128203; Table' : '&#128221; List';
-  renderExpenses();
-}
-function toggleSettleView(){
-  settleViewMode = settleViewMode==='list' ? 'table' : 'list';
-  document.getElementById('settle-view-toggle').innerHTML = settleViewMode==='list' ? '&#128203; Table' : '&#128221; List';
-  renderSettlement();
-}
-
-function renderExpenses(){
-  const trip=getActiveTrip();
-  document.getElementById('no-trip-msg').style.display=trip?'none':'';
-  document.getElementById('expenses-content').style.display=trip?'':'none';
-  if(!trip)return;
-  populateCurrencyDropdown('exp-display-currency');
-  const dc=displayCurrency||trip.baseCurrency;
-  const allRecords=trip.expenses||[];
-  const realExpenses=allRecords.filter(e=>!NON_SPEND_CATEGORIES.includes(e.category));
-  const total=realExpenses.reduce((s,e)=>s+toDisplay(e.amount,e.currency,trip,dc),0);
-  const pp=trip.members?.length?total/trip.members.length:0;
-  document.getElementById('stat-total').textContent=fmt(total,dc);
-  document.getElementById('stat-pp').textContent=fmt(pp,dc);
-  document.getElementById('stat-mem').textContent=(trip.members||[]).length+' members';
-  document.getElementById('stat-cur').textContent=dc+(dc!==trip.baseCurrency?' (view)':'');
-
-  const cats=[...new Set(allRecords.map(e=>e.category))];
-  const tabsEl=document.getElementById('cat-filter-tabs');
-  tabsEl.innerHTML='';
-  const all=document.createElement('div');all.className='scroll-tab'+(activeCatFilter==='all'?' active':'');all.textContent='All';all.onclick=function(){filterByCat(this,'all');};tabsEl.appendChild(all);
-  cats.forEach(cat=>{const t=document.createElement('div');t.className='scroll-tab'+(activeCatFilter===cat?' active':'');t.innerHTML=(CAT_ICONS[cat]||'')+' '+esc(CAT_LABELS[cat]||cat);t.onclick=function(){filterByCat(this,cat);};tabsEl.appendChild(t);});
-
-  let filtered=activeCatFilter==='all'?allRecords:allRecords.filter(e=>e.category===activeCatFilter);
-  if(expenseSearchTerm){
-    filtered=filtered.filter(e=>(e.description||'').toLowerCase().includes(expenseSearchTerm) || (e.notes||'').toLowerCase().includes(expenseSearchTerm));
-  }
-  const sorted=[...filtered].sort((a,b)=>b.date.localeCompare(a.date) || (b.createdAt||'').localeCompare(a.createdAt||''));
-
-  const listEl=document.getElementById('expenses-list');
-  const tableWrap=document.getElementById('expenses-table-wrap');
-
-  if(expenseViewMode==='table'){
-    listEl.style.display='none'; tableWrap.style.display='';
-    renderExpensesTable(sorted, trip, dc);
-  } else {
-    listEl.style.display=''; tableWrap.style.display='none';
-    if(!sorted.length){
-      listEl.innerHTML='<div class="empty-state"><div class="empty-icon">&#128184;</div><div class="empty-title">No expenses '+(expenseSearchTerm?'match your search':'yet')+'</div><div class="empty-desc">'+(expenseSearchTerm?'Try a different search term.':'Tap "+ Add Expense" to log one.')+'</div></div>';
-      return;
-    }
-    const byDay={};sorted.forEach(e=>{if(!byDay[e.date])byDay[e.date]=[];byDay[e.date].push(e);});
-    listEl.innerHTML=Object.entries(byDay).map(([date,dayExps])=>{
-      const dayTotal=dayExps.filter(e=>!NON_SPEND_CATEGORIES.includes(e.category)).reduce((s,e)=>s+toDisplay(e.amount,e.currency,trip,dc),0);
-      const items=dayExps.map(exp=>{
-        const pb=trip.members.find(m=>m.id===exp.paidBy);
-        const dAmt=toDisplay(exp.amount,exp.currency,trip,dc);
-        const isLend=exp.category==='lend';
-        const isSettlement=exp.category==='settlement';
-        const isMoneyMovement=isLend||isSettlement;
-        const borrowerNames=isMoneyMovement?(exp.splitBetween||[]).map(id=>trip.members.find(m=>m.id===id)?.name).filter(Boolean).join(', '):'';
-        const pillHtml=isLend?' <span class="pill pill-amber" style="margin-left:4px;vertical-align:middle">Lend</span>'
-          :isSettlement?' <span class="pill pill-green" style="margin-left:4px;vertical-align:middle">Settled</span>':'';
-        return '<div class="expense-item" onclick="'+(isMoneyMovement?'showLendDetail(\''+exp.id+'\')':'showExpenseDetail(\''+exp.id+'\')')+'">'
-          +'<div class="exp-icon">'+CAT_ICONS[exp.category]+'</div>'
-          +'<div class="exp-info"><div class="exp-desc">'+esc(exp.description)+pillHtml+'</div>'
-          +'<div class="exp-sub">'+(isMoneyMovement?esc(pb?.name||'?')+' &rarr; '+esc(borrowerNames):esc(pb?.name||'?')+' &middot; '+esc(CAT_LABELS[exp.category]||exp.category))+'</div></div>'
-          +'<div class="exp-amt-wrap"><div class="exp-amt">'+fmt(exp.amount,exp.currency)+'</div>'
-          +(exp.currency!==dc?'<div class="exp-conv">&#8776; '+fmt(dAmt,dc)+'</div>':'')
-          +'</div></div>';
-      }).join('');
-      const d=new Date(date+'T00:00:00');const dl=d.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
-      return '<div class="day-group"><div class="day-header"><div class="day-label">'+dl+'</div><div class="day-total">'+fmt(dayTotal,dc)+'</div></div>'
-        +'<div class="card" style="margin-bottom:0">'+items+'</div></div>';
-    }).join('');
-  }
-}
-
-// Tabular Expense view: Description, Category, Amount(orig), Exchange Rate, Converted Amount(display currency)
-function renderExpensesTable(sorted, trip, dc){
-  const wrap=document.getElementById('expenses-table-wrap');
-  if(!sorted.length){wrap.innerHTML='<div class="empty-state"><div class="empty-icon">&#128203;</div><div class="empty-title">No expenses to show</div></div>';return;}
-  let total=0;
-  const rows=sorted.map(exp=>{
-    const pb=trip.members.find(m=>m.id===exp.paidBy);
-    const rate=effectiveRate(exp.currency, trip, dc);
-    const dAmt=toDisplay(exp.amount,exp.currency,trip,dc);
-    if(!NON_SPEND_CATEGORIES.includes(exp.category)) total+=dAmt;
-    const isMoneyMovement=exp.category==='lend'||exp.category==='settlement';
-    const pillHtml=exp.category==='lend'?' <span class="pill pill-amber">Lend</span>':exp.category==='settlement'?' <span class="pill pill-green">Settled</span>':'';
-    return '<tr onclick="'+(isMoneyMovement?'showLendDetail(\''+exp.id+'\')':'showExpenseDetail(\''+exp.id+'\')')+'">'
-      +'<td>'+esc(exp.date)+'</td>'
-      +'<td>'+esc(exp.description)+pillHtml+'<br><span style="font-size:10px;color:var(--txm)">'+esc(pb?.name||'?')+'</span></td>'
-      +'<td class="num">'+fmt(exp.amount,exp.currency)+'</td>'
-      +'<td class="num">'+(exp.currency===dc?'\u2014':'1 '+esc(exp.currency)+' = '+formatRate(rate)+' '+esc(dc))+'</td>'
-      +'<td class="num">'+fmt(dAmt,dc)+'</td>'
-      +'</tr>';
-  }).join('');
-  wrap.innerHTML='<div class="data-table-wrap"><table class="data-table">'
-    +'<thead><tr><th>Date</th><th>Expense</th><th class="num">Amount</th><th class="num">Rate</th><th class="num">'+esc(dc)+' Amt</th></tr></thead>'
-    +'<tbody>'+rows+'</tbody>'
-    +'<tfoot><tr class="tfoot"><td colspan="4">Total (excl. lending)</td><td class="num">'+fmt(total,dc)+'</td></tr></tfoot>'
-    +'</table></div>';
-}
-
-// ══════════════════════════════════════════════════════
-// LEND / BORROW
-// ══════════════════════════════════════════════════════
-function openLendModal(){
-  const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-  if((trip.members||[]).length<2){showToast('Add at least 2 members first');return;}
-  openModal('modal-lend');
-  populateLendModal();
-}
-function populateLendModal(lendToEdit){
-  const trip=getActiveTrip();if(!trip)return;
-  document.getElementById('lend-modal-title').textContent=lendToEdit?'Edit Lend / Borrow':'Lend / Borrow';
-  document.getElementById('edit-lend-id').value=lendToEdit?lendToEdit.id:'';
-  document.getElementById('lend-lender').innerHTML=(trip.members||[]).map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join('');
-  const meta=allCurrencyMeta(trip);
-  const enabled=getEnabledCurrencies(trip).filter(c=>meta[c]);
-  const allCurs=[trip.baseCurrency,...enabled].filter((v,i,a)=>a.indexOf(v)===i);
-  document.getElementById('lend-currency').innerHTML=allCurs.map(c=>'<option value="'+esc(c)+'">'+(CFLAGS[c]||'')+' '+esc(c)+' &#8212; '+esc(meta[c]?.n||c)+'</option>').join('');
-  document.getElementById('lend-date').value=new Date().toISOString().slice(0,10);
-  document.getElementById('lend-conv-preview').style.display='none';
-  if(lendToEdit){
-    document.getElementById('lend-lender').value=lendToEdit.paidBy;
-    document.getElementById('lend-amount').value=lendToEdit.amount;
-    document.getElementById('lend-currency').value=lendToEdit.currency;
-    document.getElementById('lend-date').value=lendToEdit.date;
-    document.getElementById('lend-notes').value=lendToEdit.description||'';
-    renderLendChips(lendToEdit.paidBy, lendToEdit.splitBetween);
-    const sm=lendToEdit.splitMethod||'equal';
-    document.querySelectorAll('#modal-lend .split-opt').forEach(b=>b.classList.toggle('active',b.dataset.split===sm));
-    document.getElementById('lend-custom-split-section').style.display=sm==='custom'?'block':'none';
-    if(sm==='custom')updateLendCustomInputs(lendToEdit.customSplits);
-    updateLendConvPreview();
-  } else {
-    document.getElementById('lend-amount').value='';
-    document.getElementById('lend-notes').value='';
-    document.getElementById('lend-currency').value=trip.baseCurrency;
-    renderLendChips(trip.members[0]?.id, null);
-    document.querySelectorAll('#modal-lend .split-opt').forEach((b,i)=>b.classList.toggle('active',i===0));
-    document.getElementById('lend-custom-split-section').style.display='none';
-    document.getElementById('lend-amount').focus(); // synchronous focus (iOS keyboard fix)
-  }
-  document.getElementById('lend-lender').onchange=()=>renderLendChips(document.getElementById('lend-lender').value, null);
-}
-function renderLendChips(lenderId, preSelected){
-  const trip=getActiveTrip();if(!trip)return;
-  const borrowers=(trip.members||[]).filter(m=>m.id!==lenderId);
-  document.getElementById('lend-chips').innerHTML=borrowers.map(m=>{
-    const sel = preSelected ? preSelected.includes(m.id) : true;
-    return '<div class="member-chip'+(sel?' selected':'')+'" data-id="'+m.id+'" onclick="toggleChip(this)">'+esc(m.name)+'</div>';
-  }).join('');
-  if(document.querySelector('#modal-lend .split-opt.active')?.dataset.split==='custom') updateLendCustomInputs();
-}
-function toggleAllLendChips(){
-  const chips=[...document.querySelectorAll('#lend-chips .member-chip')];
-  const allSelected=chips.every(c=>c.classList.contains('selected'));
-  chips.forEach(c=>c.classList.toggle('selected', !allSelected));
-  if(document.querySelector('#modal-lend .split-opt.active')?.dataset.split==='custom') updateLendCustomInputs();
-}
-function selectLendSplit(btn){
-  document.querySelectorAll('#modal-lend .split-opt').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('lend-custom-split-section').style.display=btn.dataset.split==='custom'?'block':'none';
-  if(btn.dataset.split==='custom') updateLendCustomInputs();
-}
-function updateLendCustomInputs(existing){
-  const trip=getActiveTrip();if(!trip)return;
-  const sel=[...document.querySelectorAll('#lend-chips .member-chip.selected')].map(c=>c.dataset.id);
-  document.getElementById('lend-custom-split-inputs').innerHTML=sel.map(id=>{
-    const m=trip.members.find(m=>m.id===id);const v=existing?.[id]||(100/(sel.length||1)).toFixed(1);
-    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="flex:1;font-size:14px">'+esc(m?.name||id)+'</span><input class="form-input" type="number" inputmode="decimal" data-member="'+id+'" value="'+v+'" min="0" max="100" step="0.1" style="width:76px;text-align:right;padding:7px 8px;font-size:15px" oninput="updateSplitTotal(\'lend-custom-split-inputs\',\'lend-custom-split-total\')" /><span style="color:var(--tx2);font-size:13px">%</span></div>';
-  }).join('') + '<div id="lend-custom-split-total" style="font-size:12px;font-weight:600;text-align:right;margin-top:2px"></div>';
-  updateSplitTotal('lend-custom-split-inputs','lend-custom-split-total');
-}
-function updateLendConvPreview(){
-  const trip=getActiveTrip();if(!trip)return;
-  const amt=parseFloat(document.getElementById('lend-amount').value);
-  const cur=document.getElementById('lend-currency').value;
-  const prev=document.getElementById('lend-conv-preview');
-  if(!amt||cur===trip.baseCurrency){prev.style.display='none';return;}
-  const rate=(trip.rates||{})[cur];
-  if(!rate){prev.style.display='';prev.textContent='No rate set for '+cur+' \u2014 add it in Members tab.';return;}
-  prev.style.display='';
-  prev.innerHTML='&#8776; <strong>'+fmt(toBase(amt,cur,trip),trip.baseCurrency)+'</strong>&nbsp;<span style="font-size:11px;opacity:.7">(1 '+esc(cur)+' = '+rate+' '+esc(trip.baseCurrency)+')</span>';
-}
-async function saveLend(){
-  const trip=getActiveTrip();if(!trip){showToast('No active trip');return;}
-  const lender=document.getElementById('lend-lender').value;
-  const amount=parseFloat(document.getElementById('lend-amount').value);
-  const currency=document.getElementById('lend-currency').value;
-  const date=document.getElementById('lend-date').value;
-  if(isNaN(amount) || amount<0){showToast('Enter a valid amount');return;}
-  if(!date){showToast('Pick a date');return;}
-  const borrowers=[...document.querySelectorAll('#lend-chips .member-chip.selected')].map(c=>c.dataset.id);
-  if(!borrowers.length){showToast('Select at least one borrower');return;}
-  const splitMethod=document.querySelector('#modal-lend .split-opt.active')?.dataset.split||'equal';
-  let customSplits={};
-  if(splitMethod==='custom'){
-    document.querySelectorAll('#lend-custom-split-inputs input').forEach(inp=>{customSplits[inp.dataset.member]=parseFloat(inp.value)||0;});
-    const sum=Object.values(customSplits).reduce((s,v)=>s+v,0);
-    if(Math.abs(sum-100)>0.5){showToast('Custom split must total 100% (currently '+sum.toFixed(1)+'%)');return;}
-  }
-  const notes=document.getElementById('lend-notes').value.trim();
-  const editId=document.getElementById('edit-lend-id').value;
-  const record={id:editId||genId(),description:notes||'Lend / Borrow',amount,currency,date,paidBy:lender,category:'lend',splitMethod,splitBetween:borrowers,customSplits,notes,createdAt:new Date().toISOString()};
-  if(editId){const i=trip.expenses.findIndex(e=>e.id===editId);if(i>=0)trip.expenses[i]=record;}
-  else{if(!trip.expenses)trip.expenses=[];trip.expenses.push(record);}
-  await saveTripToDB(trip);
-  closeModal('modal-lend');renderExpenses();renderSettlement();
-  showToast(editId?'Lend record updated':'Lend recorded \u2014 added to settlement');
-}
-function editLend(id){const trip=getActiveTrip();const rec=trip?.expenses.find(e=>e.id===id);if(!rec)return;openModal('modal-lend');populateLendModal(rec);}
-function showLendDetail(id){editLend(id);}
-
-// ══════════════════════════════════════════════════════
-// SETTLEMENT
-// ══════════════════════════════════════════════════════
-// Returns { memberId: shareInBaseCurrency } for a single expense/lend/settlement record —
-// the same equal/custom/payer logic calcBalances() uses to build the aggregate, but exposed
-// per-row so the Expense Breakdown table can show exactly how one line item was split.
-function calcExpenseShares(exp, trip){
-  const members=trip.members||[];
-  const base=toBase(exp.amount,exp.currency,trip);
-  const splitIds=exp.splitBetween||members.map(m=>m.id);
-  const shares={};members.forEach(m=>{shares[m.id]=0;});
-  if(exp.splitMethod==='payer'){
-    // Personal expense: the full amount is the payer's own share, cancelling their `paid`
-    // entry so a Payer-Only line has zero net effect on the group.
-    if(shares[exp.paidBy]!==undefined) shares[exp.paidBy]=base;
-  } else if(exp.splitMethod==='custom'&&exp.customSplits){
-    const tp=Object.values(exp.customSplits).reduce((s,v)=>s+v,0)||100;
-    splitIds.forEach(id=>{if(shares[id]!==undefined) shares[id]=base*(exp.customSplits[id]||0)/tp;});
-  } else {
-    const share=base/(splitIds.length||1);
-    splitIds.forEach(id=>{if(shares[id]!==undefined) shares[id]=share;});
-  }
-  return shares;
-}
-function calcBalances(trip){
-  const members=trip.members||[];const bal={};members.forEach(m=>{bal[m.id]={paid:0,owed:0};});
-  (trip.expenses||[]).forEach(exp=>{
-    const base=toBase(exp.amount,exp.currency,trip);
-    if(bal[exp.paidBy]!==undefined)bal[exp.paidBy].paid+=base;
-    const shares=calcExpenseShares(exp,trip);
-    members.forEach(m=>{bal[m.id].owed+=shares[m.id]||0;});
-  });
-  return members.map(m=>({...m,paid:bal[m.id]?.paid||0,owed:bal[m.id]?.owed||0,net:(bal[m.id]?.paid||0)-(bal[m.id]?.owed||0)}));
-}
-function calcSettlements(bals){
-  const cred=bals.filter(b=>b.net>0.01).map(b=>({...b})).sort((a,b)=>b.net-a.net);
-  const debt=bals.filter(b=>b.net<-0.01).map(b=>({...b})).sort((a,b)=>a.net-b.net);
-  const out=[];let ci=0,di=0;
-  while(ci<cred.length&&di<debt.length){const c=cred[ci],d=debt[di];const amt=Math.min(c.net,-d.net);out.push({fromId:d.id,toId:c.id,from:d.name,to:c.name,amount:amt});c.net-=amt;d.net+=amt;if(Math.abs(c.net)<0.01)ci++;if(Math.abs(d.net)<0.01)di++;}
-  return out;
-}
-// Settle Up now opens a modal instead of a single blind confirm(), because real-world
-// settlements are often PARTIAL and/or paid across more than one currency (e.g. someone pays
-// back half now in cash-USD and the rest later in NPR). settleUp() just opens that modal with
-// the outstanding amount pre-filled; the actual record(s) are created in confirmSettleModal().
-let settleModalCtx=null; // {fromId, toId, remainingBase}
-function settleUp(fromId, toId, amountBase){
-  const trip=getActiveTrip();if(!trip)return;
-  const fromM=trip.members.find(m=>m.id===fromId), toM=trip.members.find(m=>m.id===toId);
-  if(!fromM||!toM)return;
-  settleModalCtx={fromId,toId,remainingBase:amountBase};
-  document.getElementById('settle-modal-title').textContent=fromM.name+' \u2192 '+toM.name;
-  document.getElementById('settle-modal-remaining').innerHTML='&#128179; Outstanding: <strong>'+fmt(amountBase,trip.baseCurrency)+'</strong>';
-  document.getElementById('settle-date').value=new Date().toISOString().slice(0,10);
-  document.getElementById('settle-currency-rows').innerHTML='';
-  addSettleCurrencyRow(amountBase, trip.baseCurrency);
-  updateSettleModalTotal();
-  openModal('modal-settle');
-}
-// Adds one amount+currency row to the Settle Up modal. Called once automatically (pre-filled
-// with the full base-currency amount owed) and again by the user for each extra currency used
-// in a partial/split payment.
-function addSettleCurrencyRow(amount, currency){
-  const trip=getActiveTrip();if(!trip)return;
-  const meta=allCurrencyMeta(trip);
-  const enabled=getEnabledCurrencies(trip).filter(c=>meta[c]);
-  const cur = currency && enabled.includes(currency) ? currency : trip.baseCurrency;
-  const rowId='sr'+genId();
-  const opts=enabled.map(c=>'<option value="'+esc(c)+'"'+(c===cur?' selected':'')+'>'+esc(c)+'</option>').join('');
-  const row=document.createElement('div');
-  row.className='form-row settle-currency-row';
-  row.dataset.rowId=rowId;
-  row.innerHTML='<div class="form-group"><label class="form-label">Amount</label><input class="form-input settle-row-amt" type="number" inputmode="decimal" step="any" min="0" value="'+(amount?amount.toFixed(2):'')+'" oninput="updateSettleModalTotal()"/></div>'
-    +'<div class="form-group" style="flex:0 0 96px"><label class="form-label">Currency</label><select class="form-select settle-row-cur" onchange="updateSettleModalTotal()">'+opts+'</select></div>'
-    +'<div class="form-group" style="flex:0 0 auto"><label class="form-label">&nbsp;</label><button type="button" class="btn btn-danger btn-sm" onclick="removeSettleCurrencyRow(\''+rowId+'\')">&#10005;</button></div>';
-  document.getElementById('settle-currency-rows').appendChild(row);
-}
-function removeSettleCurrencyRow(rowId){
-  const rows=document.querySelectorAll('.settle-currency-row');
-  if(rows.length<=1)return; // always keep at least one row
-  const el=document.querySelector('.settle-currency-row[data-row-id="'+rowId+'"]');
-  if(el)el.remove();
-  updateSettleModalTotal();
-}
-// Live-converts every entered row to base currency and shows how much of the outstanding
-// balance is covered vs. still remaining (or, if over-entered, how much is overpaid).
-function updateSettleModalTotal(){
-  const trip=getActiveTrip();if(!trip||!settleModalCtx)return;
-  let totalBase=0;
-  document.querySelectorAll('.settle-currency-row').forEach(row=>{
-    const amt=parseFloat(row.querySelector('.settle-row-amt').value)||0;
-    const cur=row.querySelector('.settle-row-cur').value;
-    totalBase+=toBase(amt,cur,trip);
-  });
-  const remaining=settleModalCtx.remainingBase-totalBase;
-  const el=document.getElementById('settle-modal-total');
-  let statusHtml;
-  if(Math.abs(remaining)<0.01) statusHtml='<span style="color:var(--suc);font-weight:600">&#10003; Fully settles this balance</span>';
-  else if(remaining>0) statusHtml='<span style="color:var(--acc);font-weight:600">'+fmt(remaining,trip.baseCurrency)+' will remain outstanding</span> (partial settlement)';
-  else statusHtml='<span style="color:var(--dan);font-weight:600">'+fmt(Math.abs(remaining),trip.baseCurrency)+' over the amount owed</span>';
-  el.innerHTML='Entered so far: <strong>'+fmt(totalBase,trip.baseCurrency)+'</strong><br>'+statusHtml;
-}
-// Writes one settlement record per currency row entered — each is its own expense-style record
-// (category:'settlement', paidBy=fromId, splitBetween=[toId]) so calcBalances() nets it against
-// the outstanding debt exactly like the old one-click version, just potentially several of them
-// for a partial / multi-currency payment instead of always-one-record-for-the-full-amount.
-async function confirmSettleModal(){
-  const trip=getActiveTrip();if(!trip||!settleModalCtx)return;
-  const {fromId,toId}=settleModalCtx;
-  const fromM=trip.members.find(m=>m.id===fromId), toM=trip.members.find(m=>m.id===toId);
-  if(!fromM||!toM)return;
-  const date=document.getElementById('settle-date').value||new Date().toISOString().slice(0,10);
-  const rows=[...document.querySelectorAll('.settle-currency-row')].map(row=>({
-    amount:parseFloat(row.querySelector('.settle-row-amt').value)||0,
-    currency:row.querySelector('.settle-row-cur').value
-  })).filter(r=>r.amount>0);
-  if(!rows.length){showToast('Enter at least one amount');return;}
-  const isPartial = rows.length>1 || Math.abs(settleModalCtx.remainingBase - rows.reduce((s,r)=>s+toBase(r.amount,r.currency,trip),0)) > 0.01;
-  if(!confirm('Record '+rows.length+' payment'+(rows.length>1?'s':'')+' from '+fromM.name+' to '+toM.name+'?'))return;
-  if(!trip.expenses)trip.expenses=[];
-  rows.forEach(r=>{
-    trip.expenses.push({id:genId(),description:'Settlement: '+fromM.name+' \u2192 '+toM.name,amount:parseFloat(r.amount.toFixed(2)),currency:r.currency,date,paidBy:fromId,category:'settlement',splitMethod:'equal',splitBetween:[toId],customSplits:{},notes:'Settled via Settle Up'+(isPartial?' (partial settlement)':''),createdAt:new Date().toISOString()});
-  });
-  await saveTripToDB(trip);
-  closeModal('modal-settle');
-  settleModalCtx=null;
-  renderSettlement();renderExpenses();
-  showToast(isPartial?'Partial settlement recorded \u2014 remaining balance updated':'Marked as settled!');
-}
-// Individual expense × friend-share table. Each row is one expense; each friend column shows
-// their proportionate share of that single expense (equal / custom % / payer-only, whatever the
-// user picked when logging it). The footer aggregates every column — those aggregates are exactly
-// the "B · Share" figures used one section down in the Balance Summary (same calcExpenseShares()
-// call, so the two tables can never disagree).
-function renderExpenseBreakdown(trip, dc){
-  const wrap=document.getElementById('expense-breakdown-table');
-  const members=trip.members||[];
-  const bc=trip.baseCurrency;
-  const exps=(trip.expenses||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||'').localeCompare(b.createdAt||''));
-  if(!members.length){wrap.innerHTML='<div style="padding:14px;text-align:center;color:var(--txm)">Add members first</div>';return;}
-  if(!exps.length){wrap.innerHTML='<div style="padding:14px;text-align:center;color:var(--txm)">No expenses yet</div>';return;}
-
-  const memberTotals={};members.forEach(m=>{memberTotals[m.id]=0;});
-  let grandTotalBase=0;
-
-  const rows=exps.map(exp=>{
-    const base=toBase(exp.amount,exp.currency,trip);
-    grandTotalBase+=base;
-    const shares=calcExpenseShares(exp,trip);
-    const cells=members.map(m=>{
-      const shareBase=shares[m.id]||0;
-      memberTotals[m.id]+=shareBase;
-      const isPayer=exp.paidBy===m.id;
-      const txt=shareBase>0.005?fmt(toDisplay(shareBase,bc,trip,dc),dc):'&mdash;';
-      return '<td class="num'+(isPayer?' paid-cell':'')+'"'+(isPayer?' title="Paid by '+esc(m.name)+'"':'')+'>'+txt+'</td>';
-    }).join('');
-    const catTag='<span style="font-size:10px;color:var(--txm)">'+(CAT_ICONS[exp.category]||'')+' '+esc(CAT_LABELS[exp.category]||exp.category)+'</span>';
-    return '<tr><td><div style="font-weight:500">'+esc(exp.description)+'</div><div style="font-size:10px;color:var(--txm)">'+esc(exp.date)+' &middot; '+catTag+'</div></td>'
-      +'<td class="num">'+fmt(toDisplay(exp.amount,exp.currency,trip,dc),dc)+'</td>'
-      +cells+'</tr>';
-  }).join('');
-
-  const memberHeaders=members.map(m=>'<th class="num">'+esc(m.name)+'</th>').join('');
-  const memberFooters=members.map(m=>'<td class="num">'+fmt(toDisplay(memberTotals[m.id],bc,trip,dc),dc)+'</td>').join('');
-
-  wrap.innerHTML='<div class="data-table-wrap"><table class="data-table">'
-    +'<thead><tr><th>Expense</th><th class="num">Total</th>'+memberHeaders+'</tr></thead>'
-    +'<tbody>'+rows+'</tbody>'
-    +'<tfoot><tr class="tfoot"><td>Aggregate total</td><td class="num">'+fmt(toDisplay(grandTotalBase,bc,trip,dc),dc)+'</td>'+memberFooters+'</tr></tfoot>'
-    +'</table></div>';
-}
-function renderSettlement(){
-  const trip=getActiveTrip();
-  document.getElementById('no-trip-settle').style.display=trip?'none':'';
-  document.getElementById('settle-content').style.display=trip?'':'none';
-  if(!trip)return;
-  populateCurrencyDropdown('settle-display-currency');
-  const dc=displayCurrency||trip.baseCurrency;
-  const bc=trip.baseCurrency;
-  const bals=calcBalances(trip);const settlements=calcSettlements(bals);
-
-  renderExpenseBreakdown(trip, dc);
-
-  // A — Total Trip Expense: shared expenses only (lend/settlement excluded, same rule used
-  // everywhere else in the app), summed in base currency then converted for display.
-  const totalExpenseBase=(trip.expenses||[]).filter(e=>!NON_SPEND_CATEGORIES.includes(e.category))
-    .reduce((s,e)=>s+toBase(e.amount,e.currency,trip),0);
-  document.getElementById('settle-total-expense').textContent=fmt(toDisplay(totalExpenseBase,bc,trip,dc),dc);
-  document.getElementById('settle-total-expense-base').innerHTML=(dc!==bc)?('&#8776; '+fmt(totalExpenseBase,bc)+' actual'):'';
-
-  // B/C/D — per-person expected share, what they paid, and the balance left to settle,
-  // rendered as a single table so the whole chain (A total \u2192 B share \u2192 C paid \u2192 D balance)
-  // reads left to right without needing separate widgets.
-  if(!bals.length){
-    document.getElementById('balance-table').innerHTML='<div style="padding:14px;text-align:center;color:var(--txm)">No members yet</div>';
-  } else {
-    const rows=bals.map(b=>{
-      const owedDisp=toDisplay(b.owed,bc,trip,dc), paidDisp=toDisplay(b.paid,bc,trip,dc), netDisp=toDisplay(b.net,bc,trip,dc);
-      const statusTxt=b.net>0.01?'To receive':(b.net<-0.01?'To pay':'Settled');
-      const statusCls=b.net>0.01?'pill-green':(b.net<-0.01?'pill-amber':'pill-green');
-      return '<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="background:'+avatarColor(b.name)+';width:24px;height:24px;font-size:9px">'+avatarInitials(b.name)+'</div>'+esc(b.name)+'</div></td>'
-        +'<td class="num">'+fmt(owedDisp,dc)+'</td>'
-        +'<td class="num">'+fmt(paidDisp,dc)+'</td>'
-        +'<td class="num '+(b.net>=0?'bal-pos':'bal-neg')+'">'+(b.net>=0?'+':'')+fmt(netDisp,dc)+'</td>'
-        +'<td><span class="pill '+statusCls+'">'+statusTxt+'</span></td></tr>';
-    }).join('');
-    const totOwed=bals.reduce((s,b)=>s+b.owed,0), totPaid=bals.reduce((s,b)=>s+b.paid,0), totNet=bals.reduce((s,b)=>s+b.net,0);
-    document.getElementById('balance-table').innerHTML='<div class="data-table-wrap"><table class="data-table">'
-      +'<thead><tr><th>Member</th><th class="num">B &middot; Share</th><th class="num">C &middot; Paid</th><th class="num">D &middot; Balance</th><th>Status</th></tr></thead>'
-      +'<tbody>'+rows+'</tbody>'
-      +'<tfoot><tr class="tfoot"><td>Total</td><td class="num">'+fmt(toDisplay(totOwed,bc,trip,dc),dc)+'</td><td class="num">'+fmt(toDisplay(totPaid,bc,trip,dc),dc)+'</td><td class="num">'+fmt(toDisplay(totNet,bc,trip,dc),dc)+'</td><td></td></tr></tfoot>'
-      +'</table></div>';
-  }
-
-  // Minimized lend/borrow pairs. Each row shows the actual base-currency settlement amount
-  // plus the live-converted figure in whatever currency is selected above, so switching the
-  // dropdown re-converts every "final settlement" figure without recomputing the pairing itself.
-  const setEl=document.getElementById('settlement-list');
-  const settleTableWrap=document.getElementById('settlement-table-wrap');
-  if(settleViewMode==='table'){
-    setEl.style.display='none'; settleTableWrap.style.display='';
-    renderSettlementTable(settlements, trip, dc);
-  } else {
-    setEl.style.display=''; settleTableWrap.style.display='none';
-    if(!settlements.length){setEl.innerHTML='<div class="card"><div class="card-body" style="text-align:center;color:var(--tx2)">&#9989; All settled up!</div></div>';}
-    else{setEl.innerHTML=settlements.map(s=>{
-      const convAmt=toDisplay(s.amount,bc,trip,dc);
-      const convNote=(dc!==bc)?('<div style="font-size:11px;color:var(--txm);width:100%;margin-left:44px">&#8776; '+fmt(s.amount,bc)+' actual</div>'):'';
-      return '<div class="settle-item"><div class="avatar" style="background:'+avatarColor(s.from)+'">'+avatarInitials(s.from)+'</div><div class="settle-text"><strong>'+esc(s.from)+'</strong> &#8594; <strong>'+esc(s.to)+'</strong></div><div class="settle-amt">'+fmt(convAmt,dc)+'</div><div class="avatar" style="background:'+avatarColor(s.to)+'">'+avatarInitials(s.to)+'</div><button class="btn btn-sm btn-secondary" onclick="settleUp(\''+s.fromId+'\',\''+s.toId+'\','+s.amount+')">&#9989; Settle</button>'+convNote+'</div>';
-    }).join('');}
-  }
-
-  const byDay={};
-  (trip.expenses||[]).filter(e=>!NON_SPEND_CATEGORIES.includes(e.category)).forEach(e=>{const dAmt=toDisplay(e.amount,e.currency,trip,dc);if(!byDay[e.date])byDay[e.date]={total:0,cats:{}};byDay[e.date].total+=dAmt;byDay[e.date].cats[e.category]=(byDay[e.date].cats[e.category]||0)+dAmt;});
-  const days=Object.entries(byDay).sort((a,b)=>a[0].localeCompare(b[0]));
-  document.getElementById('daily-summary').innerHTML=days.length
-    ?days.map(([date,d])=>{
-        const dl=new Date(date+'T00:00:00').toLocaleDateString('en',{weekday:'long',month:'short',day:'numeric'});
-        const cats=Object.entries(d.cats).map(([cat,amt])=>'<span style="margin-right:8px;font-size:12px">'+CAT_ICONS[cat]+' '+fmt(amt,dc)+'</span>').join('');
-        return '<div class="card" style="margin-bottom:8px"><div class="card-header"><div class="card-title">'+dl+'</div><div style="font-size:14px;font-weight:700;color:var(--primary)">'+fmt(d.total,dc)+'</div></div><div class="card-body" style="padding:8px 16px">'+cats+'</div></div>';
-      }).join('')
-    :'<div style="text-align:center;color:var(--txm);padding:20px;font-size:14px">No expenses recorded</div>';
-
-  const lendRecords=(trip.expenses||[]).filter(e=>e.category==='lend');
-  const lendEl=document.getElementById('lending-summary');
-  if(lendEl){
-    if(!lendRecords.length){
-      lendEl.innerHTML='<div class="card"><div class="card-body" style="text-align:center;color:var(--txm);font-size:13px">No lending records. Use the &#129309; button in Expenses tab to log money lent between members.</div></div>';
-    } else {
-      lendEl.innerHTML=lendRecords.sort((a,b)=>b.date.localeCompare(a.date) || (b.createdAt||'').localeCompare(a.createdAt||'')).map(e=>{
-        const lender=trip.members.find(m=>m.id===e.paidBy);
-        const dAmt=toDisplay(e.amount,e.currency,trip,dc);
-        const borrowers=(e.splitBetween||[]).map(id=>{
-          const m=trip.members.find(m=>m.id===id);
-          let owedShare;
-          if(e.splitMethod==='custom'&&e.customSplits){const tp=Object.values(e.customSplits).reduce((s,v)=>s+v,0)||100;owedShare=toDisplay(e.amount,e.currency,trip,dc)*(e.customSplits[id]||0)/tp;}
-          else owedShare=dAmt/(e.splitBetween.length||1);
-          return {name:m?.name||'?',amt:owedShare};
-        });
-        return '<div class="card" style="margin-bottom:8px"><div class="card-body">'
-          +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">'
-          +'<div><div style="font-size:14px;font-weight:600">'+esc(e.description)+'</div><div style="font-size:12px;color:var(--tx2)">'+esc(e.date)+' &middot; lent by <strong>'+esc(lender?.name||'?')+'</strong></div></div>'
-          +'<div style="text-align:right"><div style="font-size:15px;font-weight:700;color:var(--acc)">'+fmt(e.amount,e.currency)+'</div>'
-          +(e.currency!==dc?'<div style="font-size:11px;color:var(--txm)">&#8776; '+fmt(dAmt,dc)+'</div>':'')+'</div></div>'
-          +'<div style="font-size:12px;color:var(--tx2)">owed back by: '+esc(borrowers.map(b=>b.name+' ('+fmt(b.amt,dc)+')').join(', '))+'</div>'
-          +'<div style="display:flex;gap:8px;margin-top:8px">'
-          +'<button class="btn btn-sm btn-secondary" onclick="editLend(\''+e.id+'\')">&#9999;&#65039; Edit</button>'
-          +'<button class="btn btn-sm btn-danger" onclick="if(confirm(\'Delete this lend record?\'))deleteExpense(\''+e.id+'\')">&#128465; Delete</button>'
-          +'</div></div></div>';
-      }).join('');
-    }
-  }
-
-  const settlementRecords=(trip.expenses||[]).filter(e=>e.category==='settlement');
-  const settlementsMadeEl=document.getElementById('settlements-made-summary');
-  if(settlementsMadeEl){
-    if(!settlementRecords.length){
-      settlementsMadeEl.innerHTML='<div class="card"><div class="card-body" style="text-align:center;color:var(--txm);font-size:13px">No settlements recorded yet. Use the &#9989; Settle button next to a settlement above.</div></div>';
-    } else {
-      settlementsMadeEl.innerHTML=settlementRecords.sort((a,b)=>b.date.localeCompare(a.date) || (b.createdAt||'').localeCompare(a.createdAt||'')).map(e=>{
-        const payer=trip.members.find(m=>m.id===e.paidBy);
-        const receiver=trip.members.find(m=>m.id===(e.splitBetween||[])[0]);
-        const dAmt=toDisplay(e.amount,e.currency,trip,dc);
-        return '<div class="card" style="margin-bottom:8px"><div class="card-body">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center">'
-          +'<div style="font-size:13px">'+esc(e.date)+' &middot; <strong>'+esc(payer?.name||'?')+'</strong> &#8594; <strong>'+esc(receiver?.name||'?')+'</strong></div>'
-          +'<div style="font-size:14px;font-weight:700;color:var(--suc)">'+fmt(dAmt,dc)+'</div></div>'
-          +'<div style="display:flex;justify-content:flex-end;margin-top:6px">'
-          +'<button class="btn btn-sm btn-danger" onclick="if(confirm(\'Undo this settlement? The debt will reappear in Settlements above.\'))deleteExpense(\''+e.id+'\')">&#8617; Undo</button>'
-          +'</div></div></div>';
-      }).join('');
-    }
-  }
-}
-// Tabular Settlement view
-function renderSettlementTable(settlements, trip, dc){
-  const wrap=document.getElementById('settlement-table-wrap');
-  if(!settlements.length){wrap.innerHTML='<div class="card"><div class="card-body" style="text-align:center;color:var(--tx2)">&#9989; All settled up!</div></div>';return;}
-  const bc=trip.baseCurrency;
-  const rows=settlements.map(s=>{
-    const convAmt=toDisplay(s.amount,bc,trip,dc);
-    return '<tr><td>'+esc(s.from)+'</td><td>'+esc(s.to)+'</td>'
-      +'<td class="num">'+fmt(s.amount,bc)+'</td>'
-      +'<td class="num">'+(dc!==bc?fmt(convAmt,dc):'&mdash;')+'</td>'
-      +'<td><button class="btn btn-sm btn-secondary" onclick="settleUp(\''+s.fromId+'\',\''+s.toId+'\','+s.amount+')">&#9989; Settle</button></td></tr>';
-  }).join('');
-  const totalBase=settlements.reduce((s,x)=>s+x.amount,0);
-  wrap.innerHTML='<div class="data-table-wrap"><table class="data-table"><thead><tr><th>From</th><th>To</th><th class="num">Amount ('+esc(bc)+')</th><th class="num">Amount ('+esc(dc)+')</th><th></th></tr></thead><tbody>'+rows+'</tbody>'
-    +'<tfoot><tr class="tfoot"><td colspan="2">Total</td><td class="num">'+fmt(totalBase,bc)+'</td><td class="num">'+(dc!==bc?fmt(toDisplay(totalBase,bc,trip,dc),dc):'&mdash;')+'</td><td></td></tr></tfoot>'
-    +'</table></div>';
-}
-
-// ══════════════════════════════════════════════════════
-// MEMBERS
-// ══════════════════════════════════════════════════════
-async function addMember(){
-  const trip=getActiveTrip();if(!trip)return;
-  const name=document.getElementById('new-member-name').value.trim();
-  if(!name){showToast('Enter a name');return;}
-  if(!trip.members)trip.members=[];
-  if(trip.members.some(m=>m.name.toLowerCase()===name.toLowerCase())){showToast('Already exists');return;}
-  trip.members.push({id:genId(),name,email:document.getElementById('new-member-email').value.trim()});
-  await saveTripToDB(trip);closeModal('modal-add-member');
-  document.getElementById('new-member-name').value='';document.getElementById('new-member-email').value='';
-  renderMembers();showToast('Member added');
-}
-async function removeMember(id){
-  const trip=getActiveTrip();if(!trip)return;
-  const member=trip.members.find(m=>m.id===id);if(!member)return;
-  const expenses=trip.expenses||[];
-
-  // A member who paid for something can't simply be deleted — there would be no valid
-  // payer left on those records. Block deletion and point the user at the specific records.
-  const paidExpenses=expenses.filter(e=>e.paidBy===id);
-  if(paidExpenses.length){
-    showToast(member.name+' paid for '+paidExpenses.length+' record(s) \u2014 reassign or delete those first');
-    return;
-  }
-
-  // Member appears only as a participant in splits (never as payer) — safe to remove,
-  // but we must clean up every splitBetween/customSplits reference so no expense is left
-  // pointing at a member ID that no longer exists.
-  const affected=expenses.filter(e=>e.splitBetween?.includes(id));
-  if(affected.length){
-    if(!confirm(member.name+' is part of the split on '+affected.length+' record(s). Remove them and adjust those splits automatically?')) return;
-  }
-
-  trip.members=trip.members.filter(m=>m.id!==id);
-  const remainingIds=trip.members.map(m=>m.id);
-
-  expenses.forEach(e=>{
-    if(!e.splitBetween?.includes(id)) return;
-    let newSplit=e.splitBetween.filter(mid=>mid!==id);
-    // If removing this member emptied the split entirely, fall back to splitting among
-    // whoever's left on the trip rather than leaving an expense with no one to split between.
-    if(!newSplit.length) newSplit=[...remainingIds];
-    e.splitBetween=newSplit;
-    if(e.splitMethod==='custom' && e.customSplits){
-      delete e.customSplits[id];
-      // Rescale remaining custom percentages back up to 100% so they stay valid after
-      // one member's share is removed, instead of silently leaving the total under 100%.
-      const sum=Object.values(e.customSplits).reduce((s,v)=>s+v,0);
-      if(sum>0 && Math.abs(sum-100)>0.01){
-        Object.keys(e.customSplits).forEach(mid=>{e.customSplits[mid]=parseFloat((e.customSplits[mid]*100/sum).toFixed(2));});
-      } else if(sum===0){
-        // Every remaining split member had a 0% share on record — fall back to an even split.
-        const even=parseFloat((100/(newSplit.length||1)).toFixed(2));
-        newSplit.forEach(mid=>{e.customSplits[mid]=even;});
-      }
-    }
-  });
-
-  await saveTripToDB(trip);renderMembers();renderExpenses();renderSettlement();
-  showToast('Member removed'+(affected.length?' and '+affected.length+' split(s) updated':''));
-}
-function renderMembers(){
-  const trip=getActiveTrip();
-  document.getElementById('no-trip-members').style.display=trip?'none':'';
-  document.getElementById('members-content').style.display=trip?'':'none';
-  if(!trip)return;
-  const bals=calcBalances(trip);
-  document.getElementById('members-list').innerHTML=trip.members?.length
-    ?trip.members.map(m=>{const b=bals.find(b=>b.id===m.id);const net=b?.net||0;
-      return '<div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--bdr)">'
-        +'<div class="avatar" style="background:'+avatarColor(m.name)+'">'+avatarInitials(m.name)+'</div>'
-        +'<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">'+esc(m.name)+'</div>'
-        +(m.email?'<div style="font-size:11px;color:var(--txm)">'+esc(m.email)+'</div>':'')+'</div>'
-        +'<div style="text-align:right;margin-right:8px"><span class="'+(net>=0?'bal-pos':'bal-neg')+'" style="font-size:13px">'+(net>=0?'+':'')+fmt(Math.abs(net),trip.baseCurrency)+'</span></div>'
-        +'<button class="btn btn-sm btn-danger" onclick="removeMember(\''+m.id+'\')">&#215;</button></div>';}).join('')
-    :'<div style="padding:16px;text-align:center;color:var(--txm)">No members. Add some!</div>';
-  document.getElementById('base-currency-label').textContent=trip.baseCurrency;
-  document.getElementById('rates-date-label').textContent=trip.ratesSource||'NRB 2026-06-26';
-  document.getElementById('rates-mod-badge').style.display=trip.ratesCustom?'':'none';
-  const rates=trip.rates||{};
-  const meta=allCurrencyMeta(trip);
-  document.getElementById('rates-display').innerHTML=Object.entries(rates).filter(([c])=>c!==trip.baseCurrency && isCurrencyEnabled(trip,c)).map(([c,r])=>
-    '<div class="rate-row"><span class="rate-flag">'+(CFLAGS[c]||'&#128176;')+'</span>'
-    +'<div class="rate-lbl"><div class="rate-code">'+esc(c)+'</div><div class="rate-name">'+esc(meta[c]?.n||'')+'</div></div>'
-    +'<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:var(--primary)">'+r+'</div>'
-    +'<div style="font-size:10px;color:var(--txm)">'+esc(trip.baseCurrency)+'</div></div></div>').join('');
-}
-
-// ══════════════════════════════════════════════════════
-// MANAGE CURRENCIES (enable/disable + add custom currency)
-// ══════════════════════════════════════════════════════
-function openManageCurrencies(){
-  const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-  openModal('modal-manage-currencies');
-  populateManageCurrencies();
-}
-function populateManageCurrencies(){
-  const trip=getActiveTrip();if(!trip)return;
-  document.getElementById('new-cur-base-label').textContent=trip.baseCurrency;
-  const meta=allCurrencyMeta(trip);
-  const enabled=getEnabledCurrencies(trip);
-  document.getElementById('currency-manage-list').innerHTML=Object.keys(meta).sort().map(c=>{
-    const isBase=c===trip.baseCurrency;
-    const checked=isBase || enabled.includes(c);
-    const isCustom=!!trip.customCurrencyMeta?.[c];
-    return '<div class="cur-manage-row">'
-      +'<input type="checkbox" class="cur-checkbox" data-cur="'+esc(c)+'" '+(checked?'checked':'')+' '+(isBase?'disabled':'')+' onchange="onCurrencyToggle(this)" />'
-      +'<span class="cur-manage-flag">'+(CFLAGS[c]||'&#128176;')+'</span>'
-      +'<div class="cur-manage-lbl"><div class="cur-manage-code">'+esc(c)+(isCustom?' <span class="pill pill-amber">custom</span>':'')+'</div><div class="cur-manage-name">'+esc(meta[c]?.n||'')+'</div></div>'
-      +(isBase?'<span class="base-lock-tag">BASE</span>':(isCustom?'<button class="btn btn-sm btn-danger" onclick="removeCustomCurrency(\''+esc(c)+'\')">&#128465;</button>':''))
-      +'</div>';
-  }).join('');
-}
-async function onCurrencyToggle(cb){
-  const trip=getActiveTrip();if(!trip)return;
-  const cur=cb.dataset.cur;
-  let enabled=new Set(getEnabledCurrencies(trip));
-  if(cb.checked) enabled.add(cur); else enabled.delete(cur);
-  enabled.add(trip.baseCurrency); // base is always enabled
-  trip.enabledCurrencies=[...enabled];
-  await saveCurrencySettingsToDB(trip.id);
-  renderMembers();
-}
-async function addCustomCurrency(){
-  const trip=getActiveTrip();if(!trip)return;
-  let code=document.getElementById('new-cur-code').value.trim().toUpperCase();
-  const name=document.getElementById('new-cur-name').value.trim();
-  const rate=parseFloat(document.getElementById('new-cur-rate').value);
-  if(!code || !/^[A-Z0-9]{2,6}$/.test(code)){showToast('Enter a valid currency code (2-6 letters)');return;}
-  if(!name){showToast('Enter a currency name');return;}
-  if(!rate||rate<=0){showToast('Enter a valid exchange rate');return;}
-  if(!trip.customCurrencyMeta) trip.customCurrencyMeta={};
-  trip.customCurrencyMeta[code]={n:name,f:code};
-  trip.rates={...trip.rates, [code]:rate};
-  let enabled=new Set(getEnabledCurrencies(trip));
-  enabled.add(code); enabled.add(trip.baseCurrency);
-  trip.enabledCurrencies=[...enabled];
-  trip.ratesCustom=true;
-  await saveRatesToDB(trip.id, trip.rates, true);
-  await saveCurrencySettingsToDB(trip.id);
-  document.getElementById('new-cur-code').value='';document.getElementById('new-cur-name').value='';document.getElementById('new-cur-rate').value='';
-  populateManageCurrencies();renderMembers();
-  showToast('Currency '+code+' added');
-}
-async function removeCustomCurrency(code){
-  const trip=getActiveTrip();if(!trip)return;
-  if(code===trip.baseCurrency){showToast('Cannot remove base currency');return;}
-  if((trip.expenses||[]).some(e=>e.currency===code)){if(!confirm('Some expenses use '+code+'. Remove anyway? (existing records keep their values)')) return;}
-  if(!confirm('Remove custom currency '+code+'?'))return;
-  delete trip.customCurrencyMeta[code];
-  delete trip.rates[code];
-  trip.enabledCurrencies=(trip.enabledCurrencies||[]).filter(c=>c!==code);
-  await saveRatesToDB(trip.id, trip.rates, trip.ratesCustom);
-  await saveCurrencySettingsToDB(trip.id);
-  populateManageCurrencies();renderMembers();
-  showToast('Currency removed');
-}
-
-// ══════════════════════════════════════════════════════
-// RATES MODAL
-// ══════════════════════════════════════════════════════
-function populateRatesModal(){
-  const trip=getActiveTrip();if(!trip)return;
-  document.getElementById('modal-base-label').textContent=trip.baseCurrency;
-  const def=buildDefaultRates(trip.baseCurrency);const cur=trip.rates||{};
-  const meta=allCurrencyMeta(trip);
-  const curs=Object.keys(meta).filter(c=>c!==trip.baseCurrency && isCurrencyEnabled(trip,c));
-  document.getElementById('rate-inputs').innerHTML=curs.map(c=>{
-    const cv=cur[c];const dv=def[c];const isMod=cv!==undefined&&dv&&Math.abs(cv-dv)>0.000001;
-    return '<div class="rate-row">'
-      +'<span class="rate-flag">'+(CFLAGS[c]||'&#128176;')+'</span>'
-      +'<div class="rate-lbl"><div class="rate-code">'+esc(c)+'</div><div class="rate-name">'+esc(meta[c]?.n||'')+'</div>'
-      +'<div class="rate-def">'+(dv?'NRB default: '+dv:'Custom currency')+'</div></div>'
-      +'<div style="display:flex;align-items:center;gap:5px">'
-      +'<input class="rate-inp'+(isMod?' mod':'')+'" type="number" inputmode="decimal" id="rate-'+esc(c)+'" data-cur="'+esc(c)+'" data-default="'+(dv||'')+'" value="'+(cv!==undefined?cv:(dv||''))+'" placeholder="'+(dv||'&#8212;')+'" min="0" step="any" oninput="onRateChange(this)" />'
-      +'<span style="font-size:11px;color:var(--tx2);min-width:32px">'+esc(trip.baseCurrency)+'</span></div></div>';
-  }).join('');
-}
-function onRateChange(inp){const dv=parseFloat(inp.dataset.default);const v=parseFloat(inp.value);inp.classList.toggle('mod',!isNaN(v)&&!isNaN(dv)&&Math.abs(v-dv)>0.000001);}
-async function saveRates(){
-  const trip=getActiveTrip();if(!trip)return;
-  const def=buildDefaultRates(trip.baseCurrency);const newRates={...trip.rates};let anyCustom=false;
-  document.querySelectorAll('#rate-inputs .rate-inp').forEach(inp=>{
-    const c=inp.dataset.cur;const v=parseFloat(inp.value);
-    if(!isNaN(v)&&v>0){
-      newRates[c]=v;
-      const dv=def[c];if(!dv||Math.abs(v-dv)>0.000001)anyCustom=true;
-    }
-  });
-  await saveRatesToDB(trip.id,newRates,anyCustom);
-  closeModal('modal-rates');renderMembers();renderExpenses();renderSettlement();renderTrips();
-  showToast(anyCustom?'Custom rates saved':'Rates saved');
-}
-async function resetToNRB(){
-  const trip=getActiveTrip();if(!trip)return;
-  if(!confirm('Reset to NRB defaults for June 26, 2026? (custom currencies keep their rates)'))return;
-  const def=buildDefaultRates(trip.baseCurrency);
-  const merged={...def, ...Object.fromEntries(Object.entries(trip.rates||{}).filter(([c])=>trip.customCurrencyMeta?.[c]))};
-  await saveRatesToDB(trip.id,merged,false);populateRatesModal();showToast('Reset to NRB defaults');
-}
-
-// ══════════════════════════════════════════════════════
-// BACKUP & RESTORE
-//
-// Root cause of the "hang": the download <a> was never attached to the
-// DOM before calling .click() — several browsers (and sandboxed/embedded
-// contexts) silently ignore .click() on a detached element — and
-// URL.revokeObjectURL() was called synchronously right after .click(),
-// which can revoke the blob before the browser finishes reading it,
-// aborting the save with no visible error. Restore had a matching issue:
-// FileReader had no onerror/onabort handler, so a failed read produced
-// no feedback at all, making the UI look frozen.
-// ══════════════════════════════════════════════════════
-async function backupData(){
-  try{
-    showToast('Preparing backup\u2026');
-    const json=JSON.stringify({trips:state.trips,activeTrip:state.activeTrip,exportedAt:new Date().toISOString()},null,2);
-    const blob=new Blob([json],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download='TripSplit-backup-'+new Date().toISOString().slice(0,10)+'.json';
-    a.style.display='none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    // Delay revocation so the browser has time to actually start reading the blob;
-    // revoking immediately can silently cancel the download in some browsers.
-    setTimeout(()=>URL.revokeObjectURL(url), 4000);
-    showToast('Backup downloaded');
-  }catch(err){
-    console.error('Backup failed:',err);
-    showToast('Backup failed: '+err.message+' \u2014 try Copy JSON below');
-    offerManualBackupFallback();
-  }
-}
-// Fallback for environments where triggering a file download is blocked
-// (e.g. sandboxed preview iframes): show the JSON in a copyable textarea.
-function offerManualBackupFallback(){
-  const json=JSON.stringify({trips:state.trips,activeTrip:state.activeTrip,exportedAt:new Date().toISOString()},null,2);
-  const existing=document.getElementById('manual-backup-area');
-  if(existing) existing.remove();
-  const wrap=document.createElement('div');
-  wrap.id='manual-backup-area';
-  wrap.style.cssText='margin-top:10px';
-  wrap.innerHTML='<label class="form-label">Manual backup (copy this text)</label>'
-    +'<textarea class="form-textarea" style="min-height:100px;font-family:monospace;font-size:11px" readonly onclick="this.select()"></textarea>'
-    +'<button class="btn btn-secondary btn-full" style="margin-top:6px" onclick="navigator.clipboard.writeText(document.querySelector(\'#manual-backup-area textarea\').value).then(()=>showToast(\'Copied to clipboard\')).catch(()=>showToast(\'Copy failed \u2014 select text manually\'))">Copy to Clipboard</button>';
-  document.getElementById('modal-backup').querySelector('.modal').appendChild(wrap);
-  wrap.querySelector('textarea').value=json;
-}
-async function restoreData(){
-  const file=document.getElementById('restore-file').files[0];if(!file){showToast('Choose a backup file');return;}
-  showToast('Reading backup file\u2026');
-  const reader=new FileReader();
-  // Guard against a silently-stuck read: if neither load/error/abort fires within
-  // 15s (e.g. a browser quirk with certain file handles), surface an error instead
-  // of leaving the user staring at an unresponsive screen.
-  const timeoutId=setTimeout(()=>{
-    reader.abort();
-    showToast('Restore timed out \u2014 please try again');
-  }, 15000);
-  reader.onerror=()=>{
-    clearTimeout(timeoutId);
-    showToast('Could not read file: '+(reader.error?.message||'unknown error'));
-  };
-  reader.onabort=()=>{
-    clearTimeout(timeoutId);
-  };
-  reader.onload=async e=>{
-    clearTimeout(timeoutId);
-    try{
-      const data=JSON.parse(e.target.result);if(!data.trips||!Array.isArray(data.trips))throw new Error('Invalid backup file format');
-      for(const t of state.trips){await idbDelete('trips',t.id);await idbDelete('rates',t.id);}
-      state.trips=[];
-      for(const trip of data.trips){
-        const rates=trip.rates||buildDefaultRates(trip.baseCurrency);
-        const rSrc=trip.ratesSource||'NRB 2026-06-26';const rCust=trip.ratesCustom||false;
-        const enabledCurrencies=trip.enabledCurrencies||null;
-        const customCurrencyMeta=trip.customCurrencyMeta||{};
-        const ts={...trip};delete ts.rates;delete ts.ratesSource;delete ts.ratesCustom;delete ts.enabledCurrencies;delete ts.customCurrencyMeta;
-        await idbPut('trips',ts);await idbPut('rates',{tripId:trip.id,rates,source:rSrc,custom:rCust,enabledCurrencies,customCurrencyMeta});
-        trip.rates=rates;trip.ratesSource=rSrc;trip.ratesCustom=rCust;trip.enabledCurrencies=enabledCurrencies;trip.customCurrencyMeta=customCurrencyMeta;
-        state.trips.push(trip);
-      }
-      state.activeTrip=data.activeTrip||null;await saveActiveTripState();
-      closeModal('modal-backup');renderAll();showToast('Restored successfully!');
-    }catch(err){
-      console.error('Restore failed:',err);
-      showToast('Restore failed: '+err.message);
-    }
-  };
-  try{
-    reader.readAsText(file);
-  }catch(err){
-    clearTimeout(timeoutId);
-    showToast('Could not start reading file: '+err.message);
-  }
-}
-
-// ══════════════════════════════════════════════════════
-// EXCEL EXPORT
-// ══════════════════════════════════════════════════════
-function exportToExcel(){
-  const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-  const wb=XLSX.utils.book_new();
-  const allRecords=trip.expenses||[];
-  const realExpenses=allRecords.filter(e=>!NON_SPEND_CATEGORIES.includes(e.category));
-  const lendRecords=allRecords.filter(e=>e.category==='lend');
-
-  const h1=['Date','Description','Category','Amount','Currency','Exchange Rate (1 unit=? '+trip.baseCurrency+')','Base Amount ('+trip.baseCurrency+')','Paid By','Split Method','Split Between','Notes'];
-  const r1=realExpenses.sort((a,b)=>a.date.localeCompare(b.date) || (a.createdAt||'').localeCompare(b.createdAt||'')).map(e=>{
-    const rate=(trip.rates||{})[e.currency];
-    return [e.date,e.description,e.category,e.amount,e.currency,e.currency===trip.baseCurrency?1:(rate||'N/A'),
-      parseFloat(toBase(e.amount,e.currency,trip).toFixed(4)),
-      trip.members.find(m=>m.id===e.paidBy)?.name||'',e.splitMethod||'equal',
-      (e.splitBetween||[]).map(id=>trip.members.find(m=>m.id===id)?.name||id).join(', '),e.notes||''];
-  });
-  const ws1=XLSX.utils.aoa_to_sheet([h1,...r1]);ws1['!cols']=[12,30,12,10,8,18,18,14,12,32,20].map(w=>({wch:w}));
-  XLSX.utils.book_append_sheet(wb,ws1,'Expenses');
-
-  const h2=['Date','Lender','Amount','Currency','Base Amount ('+trip.baseCurrency+')','Borrower(s)','Split Method','Notes'];
-  const r2=lendRecords.sort((a,b)=>a.date.localeCompare(b.date) || (a.createdAt||'').localeCompare(b.createdAt||'')).map(e=>[
-    e.date, trip.members.find(m=>m.id===e.paidBy)?.name||'', e.amount, e.currency,
-    parseFloat(toBase(e.amount,e.currency,trip).toFixed(4)),
-    (e.splitBetween||[]).map(id=>trip.members.find(m=>m.id===id)?.name||id).join(', '),
-    e.splitMethod||'equal', e.notes||''
-  ]);
-  const ws2=XLSX.utils.aoa_to_sheet([h2,...r2]);ws2['!cols']=[12,16,10,8,18,32,12,24].map(w=>({wch:w}));
-  XLSX.utils.book_append_sheet(wb,ws2,'Lending');
-
-  const bals=calcBalances(trip);const sets=calcSettlements(bals);
-  const settlementRecords=allRecords.filter(e=>e.category==='settlement').sort((a,b)=>a.date.localeCompare(b.date) || (a.createdAt||'').localeCompare(b.createdAt||''));
-  const ws3=XLSX.utils.aoa_to_sheet([
-    ['Member','Paid ('+trip.baseCurrency+')','Owed','Net'],...bals.map(b=>[b.name,b.paid.toFixed(2),b.owed.toFixed(2),b.net.toFixed(2)]),
-    [],[' Note: Net balance includes both group expenses and direct lending'],
-    [],[' Outstanding Settlements Needed'],['From','To','Amount'],...sets.map(s=>[s.from,s.to,s.amount.toFixed(2)]),
-    [],[' Completed Settlements (paid via one-click Settle Up)'],['Date','From','To','Amount ('+trip.baseCurrency+')'],
-    ...settlementRecords.map(e=>[e.date, trip.members.find(m=>m.id===e.paidBy)?.name||'', trip.members.find(m=>m.id===(e.splitBetween||[])[0])?.name||'', e.amount.toFixed(2)])
-  ]);
-  XLSX.utils.book_append_sheet(wb,ws3,'Settlement');
-
-  const byDay={};realExpenses.forEach(e=>{const base=toBase(e.amount,e.currency,trip);if(!byDay[e.date])byDay[e.date]={total:0,cats:{}};byDay[e.date].total+=base;byDay[e.date].cats[e.category]=(byDay[e.date].cats[e.category]||0)+base;});
-  const dayCats=Object.keys(CAT_LABELS).filter(c=>!NON_SPEND_CATEGORIES.includes(c));
-  const ws4=XLSX.utils.aoa_to_sheet([['Date','Total',...dayCats],...Object.entries(byDay).sort().map(([d,x])=>[d,x.total.toFixed(2),...dayCats.map(c=>(x.cats[c]||0).toFixed(2))])]);
-  XLSX.utils.book_append_sheet(wb,ws4,'Daily Summary');
-
-  const meta=allCurrencyMeta(trip);
-  const ws5=XLSX.utils.aoa_to_sheet([['Currency','Name','Rate (1 unit=? '+trip.baseCurrency+')','Source','Enabled'],...Object.entries(trip.rates||{}).map(([c,r])=>[c,meta[c]?.n||'',r,trip.ratesSource||'NRB 2026-06-26',isCurrencyEnabled(trip,c)?'Yes':'No']),[],[' Members'],['Name','Email'],...(trip.members||[]).map(m=>[m.name,m.email||''])]);
-  XLSX.utils.book_append_sheet(wb,ws5,'Rates & Members');
-
-  XLSX.writeFile(wb,'TripSplit-'+trip.name.replace(/\s+/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.xlsx');
-  showToast('Excel exported!');
-}
-
-// ══════════════════════════════════════════════════════
-// EXCEL IMPORT
-// ══════════════════════════════════════════════════════
-// Signature used to detect duplicate rows on import — same date + description + amount +
-// currency + payer + category is treated as "already have this record", so re-importing the
-// same Excel file (or a file that overlaps a previous import) skips rows already present
-// instead of pushing a second copy. This only works correctly once the date is parsed right,
-// which is why fixing safeDateString() was the other half of the duplication bug.
-function expenseSignature(e){
-  return [e.date, (e.description||'').trim().toLowerCase(), (Number(e.amount)||0).toFixed(2), (e.currency||'').toUpperCase(), e.paidBy||'', (e.category||'').toLowerCase()].join('|');
-}
-async function importFromExcel(){
-  const file=document.getElementById('import-excel-file').files[0];if(!file){showToast('Choose a file first');return;}
-  const reader=new FileReader();
-  reader.onload=async e=>{
-    try{
-      const wb=XLSX.read(e.target.result,{type:'binary'});
-      const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-      let n=0,skippedCur=0,nLend=0,nDup=0;
-      if(!trip.expenses)trip.expenses=[];
-      // Existing signatures (seeded from what's already saved) — grows as we import so
-      // duplicates *within* the same file/sheet are also caught, not just against old data.
-      const seen=new Set(trip.expenses.map(expenseSignature));
-
-      const ws=wb.Sheets['Expenses'];
-      if(ws){
-        const rows=XLSX.utils.sheet_to_json(ws);
-        rows.forEach(row=>{
-          if(!row['Description']||!row['Amount'])return;
-          const pb=trip.members.find(m=>m.name===row['Paid By']);
-          let currency=(row['Currency']||trip.baseCurrency).toString().trim().toUpperCase();
-          if(currency!==trip.baseCurrency && !(trip.rates||{})[currency]){
-            currency=trip.baseCurrency; skippedCur++;
-          }
-          let splitBetween=trip.members.map(m=>m.id);
-          if(row['Split Between']){
-            const names=row['Split Between'].toString().split(',').map(s=>s.trim()).filter(Boolean);
-            const ids=names.map(nm=>trip.members.find(m=>m.name===nm)?.id).filter(Boolean);
-            if(ids.length) splitBetween=ids;
-          }
-          // Robust date parsing — falls back to today on any invalid/out-of-range value
-          // instead of risking an "Invalid Date" string leaking into the UI.
-          const dateVal=safeDateString(row['Date']);
-          const rec={id:genId(),description:esc(row['Description']).slice(0,500),amount:parseFloat(row['Amount'])||0,currency,date:dateVal,paidBy:pb?.id||(trip.members[0]?.id||''),category:(row['Category']||'misc').toString().toLowerCase(),splitMethod:row['Split Method']||'equal',splitBetween,notes:(row['Notes']||'').toString().slice(0,1000),createdAt:new Date().toISOString()};
-          const sig=expenseSignature(rec);
-          if(seen.has(sig)){nDup++;return;}
-          seen.add(sig);
-          trip.expenses.push(rec);
-          n++;
-        });
-      }
-
-      const wsLend=wb.Sheets['Lending'];
-      if(wsLend){
-        const lendRows=XLSX.utils.sheet_to_json(wsLend);
-        lendRows.forEach(row=>{
-          if(!row['Lender']||!row['Amount'])return;
-          const lender=trip.members.find(m=>m.name===row['Lender']);
-          let currency=(row['Currency']||trip.baseCurrency).toString().trim().toUpperCase();
-          if(currency!==trip.baseCurrency && !(trip.rates||{})[currency]) currency=trip.baseCurrency;
-          let splitBetween=[];
-          if(row['Borrower(s)']){
-            const names=row['Borrower(s)'].toString().split(',').map(s=>s.trim()).filter(Boolean);
-            splitBetween=names.map(nm=>trip.members.find(m=>m.name===nm)?.id).filter(Boolean);
-          }
-          if(!lender || !splitBetween.length) return;
-          const dateVal=safeDateString(row['Date']);
-          const rec={id:genId(),description:(row['Notes']||'Lend / Borrow').toString().slice(0,500),amount:parseFloat(row['Amount'])||0,currency,date:dateVal,paidBy:lender.id,category:'lend',splitMethod:row['Split Method']||'equal',splitBetween,notes:(row['Notes']||'').toString().slice(0,1000),createdAt:new Date().toISOString()};
-          const sig=expenseSignature(rec);
-          if(seen.has(sig)){nDup++;return;}
-          seen.add(sig);
-          trip.expenses.push(rec);
-          nLend++;
-        });
-      }
-
-      if(!ws && !wsLend){showToast('No "Expenses" or "Lending" sheet found');return;}
-      await saveTripToDB(trip);renderExpenses();renderSettlement();closeModal('modal-backup');
-      showToast(n+' expenses, '+nLend+' lend records imported'
-        +(skippedCur?' ('+skippedCur+' unknown currency \u2192 base)':'')
-        +(nDup?' \u2014 '+nDup+' duplicate row(s) skipped':'')+'!');
-    }catch(err){showToast('Import failed: '+err.message);}
-  };reader.readAsBinaryString(file);
-}
-
-// ══════════════════════════════════════════════════════
-// DELETE ALL RECORDS (this trip)
-// ══════════════════════════════════════════════════════
-async function deleteAllRecords(){
-  const trip=getActiveTrip();if(!trip){showToast('Select a trip first');return;}
-  const count=(trip.expenses||[]).length;
-  if(!count){showToast('No records to delete');return;}
-  if(!confirm('Delete ALL '+count+' record(s) \u2014 expenses, lending, and settlements \u2014 for "'+trip.name+'"? This cannot be undone.'))return;
-  if(!confirm('Are you absolutely sure? This will permanently erase every record for this trip.'))return;
-  trip.expenses=[];
-  await saveTripToDB(trip);
-  closeModal('modal-backup');
-  renderAll();
-  showToast('All records deleted');
-}
-
-// ══════════════════════════════════════════════════════
-// RENDER ALL + INIT
-// ══════════════════════════════════════════════════════
-function renderAll(){renderTrips();renderExpenses();renderSettlement();renderMembers();const t=getActiveTrip();document.getElementById('active-trip-name').textContent=t?'\u2014 '+esc(t.name):'';}
-async function init(){
-  const statusEl=document.getElementById('idb-status');
-  try{await openDB();await loadFromIDB();statusEl.textContent='\uD83D\uDCBE Stored in IndexedDB on your device';renderAll();}
-  catch(err){console.error(err);statusEl.textContent='\u26A0\uFE0F Storage error: '+err.message;}
-  document.getElementById('new-trip-start').value=new Date().toISOString().slice(0,10);
-}
-init();
-</script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/ledger.js"></script>
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/workbook.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+<script src="vendor/sheetjs/xlsx.full.min.js" defer></script>
 </body>
 </html>
