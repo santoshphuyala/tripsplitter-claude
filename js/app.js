@@ -17,7 +17,8 @@
   const display = (amount, trip) => Ledger.fmt(amount / Ledger.rateFor(displayCurrency || trip.baseCurrency, trip), displayCurrency || trip.baseCurrency);
   function toast(message) { text('toast', message); $('toast').classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => $('toast').classList.remove('show'), 5500); }
   async function commit(trip) {
-    await TripStore.saveTrip(db, trip);
+    const revision = await TripStore.saveTrip(db, trip);
+    trip = {...trip, _revision: revision};
     const i = state.trips.findIndex(t => t.id === trip.id);
     if (i < 0) state.trips.unshift(trip); else state.trips[i] = trip;
     render();
@@ -61,7 +62,14 @@
     if (!Ledger.getEnabledCurrencies(trip).includes(displayCurrency) || (displayCurrency !== trip.baseCurrency && !Ledger.validRate(trip.rates[displayCurrency]))) displayCurrency = trip.baseCurrency;
     ['exp-display-currency','settle-display-currency'].forEach(id => html(id, currencyOptions(trip, displayCurrency)));
     renderMembers(trip);
-    try { renderExpenses(trip); warning('expense-warning', null); } catch (e) { warning('expense-warning', e); }
+    try { renderExpenses(trip); warning('expense-warning', null); }
+    catch (e) {
+      // Do not leave another trip's totals or records visible if this trip cannot be calculated.
+      ['stat-total','stat-pp'].forEach(id => text(id,'—'));
+      text('stat-cur',trip.baseCurrency); text('stat-mem',`${trip.members.length} members`);
+      ['expenses-list','expenses-table-wrap','cat-filter-tabs'].forEach(id => html(id,''));
+      warning('expense-warning', e);
+    }
     try { renderSettlement(trip); warning('settle-warning', null); show('settle-content', true); } catch (e) { warning('settle-warning', e); show('settle-content', false); }
   }
   function renderExpenses(t) {
@@ -146,14 +154,21 @@
     const t = requireTrip(), oldId = val(lending ? 'edit-lend-id':'edit-expense-id');
     const old = t.expenses.find(e => e.id === oldId);
     const paidBy = val(lending ? 'lend-lender':'exp-paidby'), method = lending ? lendSplit : expenseSplit;
+    const chosen = method === 'payer' ? [paidBy] : selected(lending ? 'lend-chips':'split-chips');
+    // Existing order determines deterministic remainder cents. Preserve it on edit.
+    const ordered = old && method !== 'payer'
+      ? [...old.splitBetween.filter(id => chosen.includes(id)), ...chosen.filter(id => !old.splitBetween.includes(id))]
+      : chosen;
     const record = {id:oldId || TripData.genId(), category:lending ? 'lend' : formCategory,
       description:lending ? (old?.description || val('lend-notes').trim() || 'Lend / Borrow') : val('exp-desc').trim(),
       amount:Number(val(lending ? 'lend-amount':'exp-amount')),currency:val(lending ? 'lend-currency':'exp-currency'),
       date:val(lending ? 'lend-date':'exp-date'),paidBy, splitMethod:method,
-      splitBetween:method === 'payer' ? [paidBy] : selected(lending ? 'lend-chips':'split-chips'),
+      splitBetween:ordered,
       customSplits:method === 'custom' ? splits(lending ? 'lend-custom-split-inputs':'custom-split-inputs') : {},
       notes:val(lending ? 'lend-notes':'exp-notes').trim(),createdAt:old?.createdAt || new Date().toISOString()};
-    TripData.checkRecord(record,t);
+    const legacySplitUnchanged = old?.splitMethod === 'custom' && method === 'custom' &&
+      ordered.length === old.splitBetween.length && ordered.every(id => old.splitBetween.includes(id) && record.customSplits[id] === old.customSplits?.[id]);
+    TripData.checkRecord(record,t,false,legacySplitUnchanged);
     const expenses = old ? t.expenses.map(e => e.id === old.id ? record : e) : [...t.expenses,record];
     await commit({...t, expenses}); close(); toast('Saved');
   }
@@ -201,9 +216,18 @@
   }
   function reviewImport() {
     const t = requireTrip(); if (!importPlan || t.id !== importPlan.tripId) throw new Error('Select the trip again and review the file');
-    const result = TripWorkbook.preview(importPlan.workbook,t,importPlan.mapping); importPlan.result = result;
+    const result = TripWorkbook.preview(importPlan.workbook,t,importPlan.mapping,importPlan.includePossible); importPlan.result = result;
     text('import-target',`Import into ${t.name}`); text('import-counts',`${result.records.length} valid · ${result.duplicates} duplicates skipped · ${result.errors.length} invalid`);
     html('import-errors',result.errors.slice(0,50).map(e => `<li>${esc(e)}</li>`).join(''));
+    $('import-possible').hidden = !result.possibleDuplicates.length;
+    html('import-possible', result.possibleDuplicates.length ? '<p>Possible duplicates without transaction IDs are excluded by default. Select any real transactions you want to import:</p>' + result.possibleDuplicates.map(row => `<label><input type="checkbox" class="import-possible-choice" data-key="${esc(row.key)}" ${importPlan.includePossible.has(row.key) ? 'checked' : ''}> ${esc(row.label)}</label>`).join('') : '');
+    const payments = result.records.filter(e => e.category === 'settlement');
+    $('import-balances').hidden = !payments.length;
+    if (payments.length) {
+      const before = Ledger.calcBalances(t);
+      const after = Ledger.calcBalances({...t,expenses:[...t.expenses,...result.records]});
+      html('import-balances', '<p><strong>Recorded settlements can reverse balances. Review the net changes before importing:</strong></p>' + table(['Member','Current net','Net after import'],before.map((b,i) => [b.name,Ledger.fmt(b.net,t.baseCurrency),Ledger.fmt(after[i].net,t.baseCurrency)])));
+    } else html('import-balances','');
     html('import-mapping',[...result.unmatched].map(n => `<label>${esc(n)} <select class="form-select import-map" data-name="${esc(n)}">${option('','Select a member',true)}${memberOptions(t,importPlan.mapping.get(n))}</select></label>`).join(''));
     $('import-confirm').disabled = !result.records.length || result.unmatched.size > 0; $('import-preview').hidden = false;
   }
@@ -217,7 +241,7 @@
       TripData.readBackup({version:2,trips:[trip],activeTrip:null}); await commit(trip); close(); ['new-trip-name','new-trip-members','new-trip-dest','new-trip-start','new-trip-end'].forEach(id => set(id,'')); toast('Trip created');
     },
     selectTrip: async el => { await TripStore.setPreference(db,'activeTrip',el.dataset.id); state.activeTrip = el.dataset.id; displayCurrency = null; category = 'all'; set('expense-search',''); importPlan = null; $('import-preview').hidden = true; tab('expenses'); },
-    deleteTrip: async el => { if (!confirm('Delete this trip and all its records?')) return; await TripStore.deleteTrip(db,el.dataset.id,state.activeTrip); state.trips = state.trips.filter(t => t.id !== el.dataset.id); if (state.activeTrip === el.dataset.id) state.activeTrip = null; render(); },
+    deleteTrip: async el => { if (!confirm('Delete this trip and all its records?')) return; await TripStore.deleteTrip(db,el.dataset.id,state.trips.find(t => t.id === el.dataset.id)?._revision); state.trips = state.trips.filter(t => t.id !== el.dataset.id); if (state.activeTrip === el.dataset.id) state.activeTrip = null; render(); },
     addMember: async () => { const t = requireTrip(), name = val('new-member-name').trim(); if (!name) throw new Error('Enter a name'); if (t.members.some(m => m.name.trim().toLowerCase() === name.toLowerCase())) throw new Error('Member name already exists'); await commit({...t,members:[...t.members,{id:TripData.genId(),name,email:val('new-member-email').trim()}]}); close(); set('new-member-name',''); set('new-member-email',''); },
     removeMember: async el => { const t = requireTrip(); if (!confirm('Remove this member? Shared expenses will be redistributed among their remaining participants.')) return; await commit(Ledger.withoutMember(t,el.dataset.id)); },
     selectCat: el => { formCategory = el.dataset.cat; $('cat-picker').querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active',b === el)); },
@@ -237,12 +261,12 @@
     removeCurrency: async el => { const t = requireTrip(); if (!confirm(`Remove ${el.dataset.code}?`)) return; await commit(Ledger.removeCurrency(t,el.dataset.code)); renderCurrencies(); },
     saveRates: async () => { const t = requireTrip(), rates = {...t.rates}; $('rate-inputs').querySelectorAll('input').forEach(i => { const rate = Number(i.value); if (!Ledger.validRate(rate)) throw new Error(`Enter a positive rate for ${i.dataset.code}`); rates[i.dataset.code] = rate; }); if (!confirm('Changing rates recalculates all past transactions and payments. Continue?')) return; const updated = {...t,rates,ratesCustom:true,ratesSource:'Custom (edited)'}; Ledger.calcBalances(updated); await commit(updated); close(); },
     resetToNRB: async () => { const t = requireTrip(); if (!confirm('Reset standard rates? This recalculates past transactions and payments.')) return; const updated = {...t,rates:{...t.rates,...Ledger.buildDefaultRates(t.baseCurrency)},ratesCustom:false,ratesSource:Ledger.RATE_SOURCE}; Ledger.calcBalances(updated); await commit(updated); renderRateInputs(); },
-    backupData: () => download(`TripSplit-backup-${today()}.json`,TripData.serializeBackup(state),'application/json'),
-    manualBackup: () => { $('manual-backup-area').hidden = false; set('manual-json',TripData.serializeBackup(state)); $('manual-json').select(); },
+    backupData: async () => download(`TripSplit-backup-${today()}.json`,TripData.serializeBackup(await TripStore.load(db)),'application/json'),
+    manualBackup: async () => { $('manual-backup-area').hidden = false; set('manual-json',TripData.serializeBackup(await TripStore.load(db))); $('manual-json').select(); },
     copyBackup: async () => { await navigator.clipboard.writeText(val('manual-json')); toast('Copied'); },
-    restoreData: async () => { const file = $('restore-file').files[0]; if (!file) throw new Error('Choose a JSON backup'); if (file.size > 20 * 1024 * 1024) throw new Error('Backup exceeds 20 MB'); const replacement = await TripStore.restore(db,JSON.parse(await file.text()),r => confirm(`Replace all current trips with ${r.trips.length} trip(s) from this backup?`)); if (!replacement) return; state = replacement; displayCurrency = null; importPlan = null; $('import-preview').hidden = true; close(); render(); toast('Backup restored'); },
-    importFromExcel: async () => { const t = requireTrip(), file = $('import-excel-file').files[0]; if (!file) throw new Error('Choose an Excel file'); if (file.size > 10 * 1024 * 1024) throw new Error('Spreadsheet exceeds 10 MB'); importPlan = {tripId:t.id,workbook:TripWorkbook.read(await file.arrayBuffer()),mapping:new Map()}; reviewImport(); },
-    confirmImport: async () => { const t = requireTrip(); reviewImport(); if (importPlan.result.unmatched.size) throw new Error('Map all members first'); if (!importPlan.result.records.length) throw new Error('No valid records to import'); if (!confirm(`Import ${importPlan.result.records.length} valid records into ${t.name}?`)) return; await commit({...t,expenses:[...t.expenses,...importPlan.result.records]}); importPlan = null; $('import-preview').hidden = true; close(); toast('Import complete'); },
+    restoreData: async () => { const file = $('restore-file').files[0]; if (!file) throw new Error('Choose a JSON backup'); if (file.size > 20 * 1024 * 1024) throw new Error('Backup exceeds 20 MB'); const replacement = await TripStore.restore(db,JSON.parse(await file.text()),r => confirm(`Replace all current trips with ${r.trips.length} trip(s) from this backup?`),state.trips); if (!replacement) return; state = replacement; displayCurrency = null; importPlan = null; $('import-preview').hidden = true; close(); render(); toast('Backup restored'); },
+    importFromExcel: async () => { const t = requireTrip(), file = $('import-excel-file').files[0]; if (!file) throw new Error('Choose an Excel file'); if (file.size > 10 * 1024 * 1024) throw new Error('Spreadsheet exceeds 10 MB'); importPlan = {tripId:t.id,workbook:TripWorkbook.read(await file.arrayBuffer()),mapping:new Map(),includePossible:new Set()}; reviewImport(); },
+    confirmImport: async () => { const t = requireTrip(); reviewImport(); if (importPlan.result.unmatched.size) throw new Error('Map all members first'); if (!importPlan.result.records.length) throw new Error('No valid records to import'); if (!confirm(`Import ${importPlan.result.records.length} valid records into ${t.name}?${importPlan.result.records.some(e => e.category === 'settlement') ? ' This includes settlements; review the balance changes shown before confirming.' : ''}`)) return; await commit({...t,expenses:[...t.expenses,...importPlan.result.records]}); importPlan = null; $('import-preview').hidden = true; close(); toast('Import complete'); },
     cancelImport: () => { importPlan = null; $('import-preview').hidden = true; },
     exportToExcel: () => TripWorkbook.download(requireTrip()),
     deleteAllRecords: async () => { const t = requireTrip(); if (!confirm(`Delete every record in ${t.name}?`)) return; await commit({...t,expenses:[]}); close(); }
@@ -264,6 +288,7 @@
     if (el.id === 'exp-currency') conversion(false); if (el.id === 'lend-currency') conversion(true);
     if (el.id === 'lend-lender') { chips('lend-chips',t,selected('lend-chips').filter(id => id !== el.value),el.value); if (lendSplit === 'custom') customInputs(true); }
     if (el.dataset.currency) { const enabled = new Set(Ledger.getEnabledCurrencies(t)); if (el.checked) { if (!Ledger.validRate(t.rates[el.dataset.currency])) throw new Error('Set a positive exchange rate first'); enabled.add(el.dataset.currency); } else enabled.delete(el.dataset.currency); await commit({...t,enabledCurrencies:[...enabled]}); renderCurrencies(); }
+    if (el.classList.contains('import-possible-choice')) { if (el.checked) importPlan.includePossible.add(el.dataset.key); else importPlan.includePossible.delete(el.dataset.key); reviewImport(); }
     if (el.classList.contains('import-map')) { if (el.value) importPlan.mapping.set(el.dataset.name,el.value); else importPlan.mapping.delete(el.dataset.name); reviewImport(); }
     if (el.closest('.payment-row')) paymentPreview();
   }));

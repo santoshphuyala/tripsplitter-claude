@@ -324,8 +324,10 @@
         <strong id="import-target"></strong>
         <p id="import-counts" aria-live="polite"></p>
         <div id="import-mapping"></div>
+        <div id="import-possible" hidden></div>
+        <div id="import-balances" hidden></div>
         <ul id="import-errors"></ul>
-        <p>Only valid expenses and loans will be added, using this trip’s rates. Fix skipped rows in Excel and review again. Completed settlements are imported when present.</p>
+        <p>Valid records use this trip’s rates. Review possible duplicates and settlement balance changes before importing. Fix invalid rows in Excel and review again.</p>
         <button class="btn btn-primary btn-full" id="import-confirm" data-action="confirmImport">Import valid records</button>
         <button class="btn btn-outline btn-full" data-action="cancelImport">Cancel import</button>
       </section>

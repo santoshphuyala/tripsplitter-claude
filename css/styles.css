@@ -228,3 +228,8 @@ button.scroll-tab.active{color:white}
 .bs-weekdays{font-size:11px;color:var(--tx2);margin:8px 0 4px}
 .bs-day[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:white;font-weight:700}
 .bs-day:hover{border-color:var(--primary)}
+
+/* Keep navigation reachable even for very long unbroken trip names. */
+.top-nav > div:first-child{min-width:0;flex:1 1 auto}
+.nav-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-actions{flex:0 0 auto}

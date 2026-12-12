@@ -24,7 +24,7 @@ const TripStore = (() => {
     });
   }
 
-  // Queue work synchronously so the transaction cannot auto-commit between requests.
+  // Queue all work in this transaction or in one of its request callbacks.
   // Individual requests can succeed even when the transaction subsequently aborts.
   function transaction(db, names, mode, queue) {
     return new Promise((resolve, reject) => {
@@ -32,11 +32,11 @@ const TripStore = (() => {
       let error;
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(error || tx.error || new Error('Storage transaction cancelled'));
+      const abort = cause => { error = cause; tx.abort(); };
       try {
-        queue(Object.fromEntries(names.map(name => [name, tx.objectStore(name)])));
+        queue(Object.fromEntries(names.map(name => [name, tx.objectStore(name)])), abort);
       } catch (cause) {
-        error = cause;
-        tx.abort();
+        abort(cause);
       }
     });
   }
@@ -53,7 +53,7 @@ const TripStore = (() => {
     const byTrip = new Map(rates.result.map(row => [row.tripId, row]));
     const loaded = trips.result.map(trip => {
       const saved = byTrip.get(trip.id);
-      return {...trip, expenses: trip.expenses || [], members: trip.members || [],
+      return {...trip, _revision: trip._revision ?? 'legacy', expenses: trip.expenses || [], members: trip.members || [],
         rates: saved?.rates ?? trip.rates ?? ledger.buildDefaultRates(trip.baseCurrency),
         ratesSource: saved?.source ?? trip.ratesSource ?? ledger.RATE_SOURCE,
         ratesCustom: saved?.custom ?? trip.ratesCustom ?? false,
@@ -70,30 +70,65 @@ const TripStore = (() => {
     s.rates.put({tripId: row.id, rates, source: ratesSource, custom: ratesCustom, enabledCurrencies, customCurrencyMeta});
   }
 
-  function saveTrip(db, trip) {
-    return transaction(db, ['trips', 'rates'], 'readwrite', s => putTrip(s, trip));
+  // Check the version and write in the same transaction. A stale tab must not resurrect
+  // a deleted/restored trip or overwrite a newer expense, rate, or settlement.
+  async function saveTrip(db, trip) {
+    const revision = data.genId();
+    await transaction(db, ['trips', 'rates'], 'readwrite', (s, abort) => {
+      const request = s.trips.get(trip.id);
+      request.onsuccess = () => {
+        const current = request.result;
+        const expected = trip._revision;
+        if (expected === undefined ? !!current : !current || (current._revision ?? 'legacy') !== expected) {
+          abort(new Error('This trip changed in another tab. Reload before saving; your changes were not saved.'));
+          return;
+        }
+        try { putTrip(s, {...trip, _revision: revision}); } catch (error) { abort(error); }
+      };
+    });
+    return revision;
   }
 
   function setPreference(db, key, value) {
     return transaction(db, ['appstate'], 'readwrite', s => s.appstate.put({key, value}));
   }
 
-  function deleteTrip(db, id, activeTrip) {
-    return transaction(db, stores, 'readwrite', s => {
-      s.trips.delete(id);
-      s.rates.delete(id);
-      if (activeTrip === id) s.appstate.put({key: 'activeTrip', value: null});
+  function deleteTrip(db, id, revision) {
+    return transaction(db, stores, 'readwrite', (s, abort) => {
+      const request = s.trips.get(id);
+      request.onsuccess = () => {
+        if (!request.result || (request.result._revision ?? 'legacy') !== revision) {
+          abort(new Error('This trip changed in another tab. Reload before deleting.'));
+          return;
+        }
+        s.trips.delete(id); s.rates.delete(id);
+        const activeRequest = s.appstate.get('activeTrip');
+        activeRequest.onsuccess = () => { if (activeRequest.result?.value === id) s.appstate.put({key:'activeTrip', value:null}); };
+      };
     });
   }
 
-  async function restore(db, input, approve) {
+  async function restore(db, input, approve, expectedTrips) {
     const replacement = data.readBackup(input);
     if (!await approve(replacement)) return null;
-    await transaction(db, stores, 'readwrite', s => {
-      s.trips.clear();
-      s.rates.clear();
-      replacement.trips.forEach(trip => putTrip(s, trip));
-      s.appstate.put({key: 'activeTrip', value: replacement.activeTrip});
+    replacement.trips = replacement.trips.map(trip => ({...trip, _revision: data.genId()}));
+    await transaction(db, stores, 'readwrite', (s, abort) => {
+      const request = s.trips.getAll();
+      request.onsuccess = () => {
+        if (expectedTrips) {
+          const expected = new Map(expectedTrips.map(t => [t.id, t._revision]));
+          const current = request.result;
+          if (current.length !== expected.size || current.some(t => !expected.has(t.id) || expected.get(t.id) !== (t._revision ?? 'legacy'))) {
+            abort(new Error('Trips changed in another tab. Reload and review before restoring.'));
+            return;
+          }
+        }
+        try {
+          s.trips.clear(); s.rates.clear();
+          replacement.trips.forEach(trip => putTrip(s, trip));
+          s.appstate.put({key: 'activeTrip', value: replacement.activeTrip});
+        } catch (error) { abort(error); }
+      };
     });
     return replacement;
   }
