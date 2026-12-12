@@ -48,7 +48,7 @@ const TripData = (() => {
     return value ?? '';
   }
 
-  function checkRecord(e, trip, historical = false) {
+  function checkRecord(e, trip, historical = false, allowLegacySplits = false) {
     check(isObject(e) && validId(e.id), 'Invalid transaction ID');
     check(typeof e.description === 'string' && e.description.trim(), 'Missing description');
     check(typeof e.category === 'string' && Object.hasOwn(ledger.CAT_LABELS, e.category), 'Unknown category');
@@ -77,7 +77,7 @@ const TripData = (() => {
     if (e.splitMethod === 'custom') {
       check(isObject(e.customSplits) && Object.keys(e.customSplits).length === ids.length &&
         ids.every(id => Object.hasOwn(e.customSplits, id)), 'Missing or mismatched custom percentages');
-      ledger.checkPercentages(ids.map(id => e.customSplits[id]), historical ? 0.5 : undefined);
+      ledger.checkPercentages(ids.map(id => e.customSplits[id]), historical || allowLegacySplits ? 0.5 : undefined);
     }
     text(e.notes, 'notes');
     text(e.createdAt, 'transaction timestamp');
@@ -91,14 +91,18 @@ const TripData = (() => {
     const custom = input.customCurrencyMeta ?? {};
     check(isObject(custom), 'Invalid currency metadata');
     for (const [code, info] of Object.entries(custom)) {
-      check(ledger.validCode(code) && !Object.hasOwn(ledger.CURRENCY_META, code) &&
-        isObject(info) && typeof info.n === 'string' && info.n.trim(), 'Invalid custom currency');
-      customCurrencyMeta[code] = {n: info.n, f: code};
+      check(ledger.validCode(code) && isObject(info) && typeof info.n === 'string' && info.n.trim(), 'Invalid custom currency');
+      // Older releases allowed built-in currency codes as custom. Keep their rate,
+      // but use the built-in metadata so new backups remain valid and safe to manage.
+      if (!Object.hasOwn(ledger.CURRENCY_META, code)) customCurrencyMeta[code] = {n: info.n, f: code};
     }
     const knownCode = code => ledger.validCode(code) &&
       (Object.hasOwn(ledger.CURRENCY_META, code) || Object.hasOwn(customCurrencyMeta, code));
-    const rates = legacy && input.rates === undefined ? ledger.buildDefaultRates(baseCurrency) : input.rates;
-    check(isObject(rates), 'Missing exchange rates');
+    const rawRates = legacy && input.rates === undefined ? ledger.buildDefaultRates(baseCurrency) : input.rates;
+    check(isObject(rawRates), 'Missing exchange rates');
+    const rates = {...rawRates};
+    // A base-to-base rate was ignored by the old app even when custom overwritten.
+    if (Object.hasOwn(custom, baseCurrency) && Object.hasOwn(ledger.CURRENCY_META, baseCurrency)) delete rates[baseCurrency];
     for (const [code, rate] of Object.entries(rates)) {
       check(knownCode(code) && ledger.validRate(rate) && (code !== baseCurrency || rate === 1), 'Invalid exchange rate');
     }
@@ -148,7 +152,7 @@ const TripData = (() => {
   }
 
   function serializeBackup({trips, activeTrip}) {
-    return JSON.stringify({version: BACKUP_VERSION, trips, activeTrip, exportedAt: new Date().toISOString()}, null, 2);
+    return JSON.stringify({version: BACKUP_VERSION, trips: trips.map(({_revision, ...trip}) => trip), activeTrip, exportedAt: new Date().toISOString()}, null, 2);
   }
 
   return {genId, validId, calendarDate, localDate, checkDate, checkRecord, readBackup, serializeBackup};

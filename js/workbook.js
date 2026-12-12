@@ -92,10 +92,10 @@ const TripWorkbook = (() => {
     sheetJS().writeFile(create(trip), `TripSplit-${safeName}-${data.localDate()}.xlsx`);
   }
 
-  // For older spreadsheets without transaction IDs. Distinguish different recipients and weights.
+  // Participant order is significant: it breaks ties when allocating minor units.
   function signature(e) {
     const ids = e.splitMethod === 'payer' ? [e.paidBy] : e.splitBetween;
-    const split = [...ids].sort().map(id => [id, e.splitMethod === 'custom' ? e.customSplits?.[id] : null]);
+    const split = ids.map(id => [id, e.splitMethod === 'custom' ? e.customSplits?.[id] : null]);
     return JSON.stringify([e.date, e.description.trim(), e.amount, e.currency, e.paidBy, e.category,
       e.splitMethod || 'equal', split, (e.notes || '').trim()]);
   }
@@ -124,8 +124,8 @@ const TripWorkbook = (() => {
   }
 
   // Does not touch the trip or storage. Mapping is supplied by the review UI for unknown/ambiguous names.
-  function preview(wb, trip, mapping = new Map()) {
-    const records = [], errors = [];
+  function preview(wb, trip, mapping = new Map(), includePossible = new Set()) {
+    const records = [], errors = [], possibleDuplicates = [];
     const unmatched = new Set();
     const ids = new Map(trip.expenses.map(e => [e.id, signature(e)]));
     const seen = new Set(ids.values());
@@ -146,7 +146,19 @@ const TripWorkbook = (() => {
       }
       return id;
     }
-    function parse(row, lending) {
+    function consider(record, suppliedId, source) {
+      const key = signature(record);
+      if (ids.has(record.id) && ids.get(record.id) !== key) throw new Error('Transaction ID already has different details');
+      if (ids.has(record.id)) { duplicates++; return; }
+      const possible = !suppliedId && seen.has(key);
+      if (possible) possibleDuplicates.push({key:source, label:`${source}: ${record.description} — ${record.date} — ${ledger.fmt(record.amount,record.currency)}`});
+      // Even an excluded row counts when identifying further identical rows in the file.
+      seen.add(key);
+      if (possible && !includePossible.has(source)) return;
+      ids.set(record.id, key);
+      records.push(record);
+    }
+    function parse(row, lending, source) {
       const paidBy = memberId(row[lending ? 'Lender' : 'Paid By']);
       const splitMethod = String(row['Split Method'] ?? 'equal').trim().toLowerCase();
       const splitBetween = splitMethod === 'payer' ? [paidBy] :
@@ -168,16 +180,8 @@ const TripWorkbook = (() => {
         notes, createdAt: new Date().toISOString()
       };
       if (!lending && !ledger.isSpend(record)) throw new Error('Not a spending category');
-      data.checkRecord(record, trip);
-      const key = signature(record);
-      if (ids.has(record.id) && ids.get(record.id) !== key) throw new Error('Transaction ID already has different details');
-      if (ids.has(record.id) || (!suppliedId && seen.has(key))) {
-        duplicates++;
-        return;
-      }
-      ids.set(record.id, key);
-      seen.add(key);
-      records.push(record);
+      data.checkRecord(record, trip, false, true);
+      consider(record, suppliedId, source);
     }
 
     const settlementSheet = wb.Sheets.Settlement;
@@ -208,11 +212,7 @@ const TripWorkbook = (() => {
               currency, paidBy: memberId(fields.From), splitBetween: [memberId(fields.To)], splitMethod: 'equal',
               customSplits: {}, notes: String(fields.Notes ?? ''), createdAt: new Date().toISOString()};
             data.checkRecord(record, trip);
-            const key = signature(record);
-            if (ids.has(record.id) && ids.get(record.id) !== key) throw new Error('Transaction ID already has different details');
-            if (ids.has(record.id)) { duplicates++; continue; }
-            if (!suppliedId && seen.has(key)) { duplicates++; continue; }
-            ids.set(record.id, key); seen.add(key); records.push(record);
+            consider(record, suppliedId, `Settlement row ${i + 1}`);
           } catch (error) { errors.push(`Settlement row ${i + 1}: ${error.message}`); }
         }
       }
@@ -228,11 +228,11 @@ const TripWorkbook = (() => {
         if (e.r > MAX_ROWS || e.c >= 100) throw new Error(`${name} sheet is too large. Split it into smaller files.`);
       }
       for (const row of utils.sheet_to_json(sheet, {raw: true, defval: null})) {
-        try { parse(row, name === 'Lending'); }
+        try { parse(row, name === 'Lending', `${name} row ${row.__rowNum__ + 1}`); }
         catch (error) { errors.push(`${name} row ${row.__rowNum__ + 1}: ${error.message}`); }
       }
     }
-    return {records, errors, unmatched, duplicates};
+    return {records, errors, unmatched, duplicates, possibleDuplicates};
   }
 
   return {cellDate, create, download, read, preview};

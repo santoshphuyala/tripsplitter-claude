@@ -6,6 +6,7 @@ const D = require('../js/data');
 const S = require('../js/storage');
 const W = require('../js/workbook');
 const XLSX = require('../vendor/sheetjs/xlsx.full.min.js');
+const unversion = trip => { const {_revision,...rest} = trip; return rest; };
 const fixture = () => ({id:'trip1',name:'Bali',baseCurrency:'USD',start:'',end:'',destination:'',createdAt:'',
   rates:{NPR:0.0074,CU:50},ratesSource:'Custom',ratesCustom:true,enabledCurrencies:['USD','NPR','CU'],customCurrencyMeta:{CU:{n:'Custom',f:'CU'}},
   members:[{id:'a',name:'Alice',email:''},{id:'b',name:'Bob',email:''},{id:'c',name:'Carol',email:''}],expenses:[]});
@@ -72,7 +73,7 @@ test('IndexedDB restore validates first and commits trips, rates and active sele
   assert.deepEqual(await S.load(db),before);
   const newTrip={...fixture(),id:'trip2',name:'New'};
   await S.restore(db,{version:2,trips:[newTrip],activeTrip:'trip2'},()=>true);
-  const after=await S.load(db); assert.equal(after.activeTrip,'trip2'); assert.deepEqual(after.trips,[newTrip]);
+  const after=await S.load(db); assert.equal(after.activeTrip,'trip2'); assert.deepEqual(after.trips.map(unversion),[newTrip]);
   db.close();
 });
 
@@ -108,7 +109,7 @@ test('failed restore transaction rolls back clears and queued writes', async () 
     return tx;
   }};
   await assert.rejects(S.restore(failing,{version:2,trips:[{...fixture(),id:'new'}],activeTrip:'new'},()=>true),/simulated/);
-  const loaded=await S.load(db); assert.equal(loaded.activeTrip,old.id); assert.deepEqual(loaded.trips,[old]); db.close();
+  const loaded=await S.load(db); assert.equal(loaded.activeTrip,old.id); assert.deepEqual(loaded.trips.map(unversion),[old]); db.close();
 });
 
 test('legacy zero and fractional amounts remain restorable but are not accepted for new records', () => {
@@ -127,8 +128,61 @@ test('loads the original v3 IndexedDB schema without rewriting it', async () => 
     tx.objectStore('appstate').put({key:'activeTrip',value:t.id});
     tx.oncomplete=resolve; tx.onabort=()=>reject(tx.error);
   });
-  const loaded=await S.load(db); assert.deepEqual(loaded.trips,[t]); assert.equal(loaded.activeTrip,t.id);
+  const loaded=await S.load(db); assert.deepEqual(loaded.trips.map(unversion),[t]); assert.equal(loaded.activeTrip,t.id);
   const legacy=JSON.parse(D.serializeBackup(loaded)); delete legacy.version;
   assert.equal(D.readBackup(legacy).trips[0].id,t.id);
   db.close();
+});
+
+
+test('stale updates and deletes cannot overwrite newer or restored trips', async () => {
+  const db = await S.open(new IDBFactory()), t = fixture();
+  await S.saveTrip(db,t);
+  const first = (await S.load(db)).trips[0], stale = structuredClone(first);
+  const revision = await S.saveTrip(db,{...first,expenses:[expense()]});
+  await assert.rejects(S.saveTrip(db,{...stale,name:'stale'}),/changed in another tab/);
+  await assert.rejects(S.deleteTrip(db,t.id,stale._revision),/changed in another tab/);
+  const updated = (await S.load(db)).trips[0];
+  assert.equal(updated._revision,revision); assert.equal(updated.expenses.length,1);
+  assert.equal(JSON.parse(D.serializeBackup({trips:[updated],activeTrip:t.id})).trips[0]._revision,undefined);
+  await S.restore(db,{version:2,trips:[t],activeTrip:t.id},()=>true);
+  await assert.rejects(S.saveTrip(db,updated),/changed in another tab/);
+  const restored = (await S.load(db)).trips[0];
+  await S.deleteTrip(db,t.id,restored._revision);
+  await assert.rejects(S.saveTrip(db,restored),/changed in another tab/);
+  assert.equal((await S.load(db)).trips.length,0); db.close();
+});
+
+test('old built-in custom currency metadata is migrated without losing rates', () => {
+  const t = fixture(); t.customCurrencyMeta.USD = {n:'Custom dollar',f:'USD'}; t.rates.USD = 1.7;
+  t.customCurrencyMeta.NPR = {n:'Rupee',f:'NPR'}; t.rates.NPR = 0.008;
+  const restored = D.readBackup({trips:[t],activeTrip:t.id}).trips[0];
+  assert.equal(restored.rates.NPR,0.008); assert.equal(restored.rates.USD,undefined);
+  assert.equal(restored.customCurrencyMeta.NPR,undefined); assert.equal(restored.customCurrencyMeta.USD,undefined);
+  assert.equal(restored.customCurrencyMeta.CU.n,'Custom');
+});
+
+test('no-ID spreadsheet duplicates are reviewable and participant order is significant', () => {
+  const t=fixture(), wb=XLSX.utils.book_new();
+  const row=['2026-06-20','Tea','food',0.01,'USD','Alice','equal','Alice, Bob'];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Description','Category','Amount','Currency','Paid By','Split Method','Split Between'],row,row,[...row.slice(0,7),'Bob, Alice']]),'Expenses');
+  const first=W.preview(wb,t); assert.equal(first.records.length,2); assert.equal(first.possibleDuplicates.length,1);
+  const all=W.preview(wb,t,new Map(),new Set(first.possibleDuplicates.map(e=>e.key)));
+  assert.equal(all.records.length,3);
+  assert.deepEqual(L.calcExpenseShares(all.records[0],t),{a:0.01,b:0,c:0});
+  assert.deepEqual(L.calcExpenseShares(all.records[2],t),{a:0,b:0.01,c:0});
+});
+
+test('historical 33.3 percent splits survive spreadsheet export and import', () => {
+  const t=fixture(), e=expense({amount:3,splitMethod:'custom',splitBetween:['a','b','c'],customSplits:{a:33.3,b:33.3,c:33.3}});
+  const p=W.preview(W.create({...t,expenses:[e]}),t);
+  assert.deepEqual(p.errors,[]); assert.deepEqual(p.records[0].customSplits,e.customSplits);
+});
+
+test('restore rejects changes made in another tab after its snapshot', async () => {
+  const db=await S.open(new IDBFactory()), t=fixture(); await S.saveTrip(db,t);
+  const stale=(await S.load(db)).trips;
+  await S.saveTrip(db,{...stale[0],expenses:[expense()]});
+  await assert.rejects(S.restore(db,{version:2,trips:[],activeTrip:null},()=>true,stale),/changed in another tab/);
+  assert.equal((await S.load(db)).trips[0].expenses.length,1); db.close();
 });
