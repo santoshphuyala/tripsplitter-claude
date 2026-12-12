@@ -1,0 +1,3 @@
+# Keep the unmodified SheetJS distribution byte-for-byte identical on every platform.
+vendor/sheetjs/* -text linguist-vendored
+vendor/sheetjs/xlsx.full.min.js -diff
