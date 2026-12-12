@@ -202,3 +202,29 @@ button.scroll-tab.active{color:white}
 #manual-backup-area .form-textarea{min-height:100px;font-family:monospace;font-size:11px}
 .expense-actions{display:flex;gap:8px;position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));margin-top:8px;z-index:5}
 @media(min-width:900px){.expense-actions{bottom:16px}}
+
+/* AD/BS calendar controls */
+.calendar-toggle{display:flex;align-items:center;gap:4px;color:#fff;font-size:12px;white-space:nowrap}
+.calendar-toggle select{border:0;border-radius:6px;padding:5px;background:rgba(255,255,255,.18);color:#fff;font:inherit;cursor:pointer}
+.calendar-toggle option{color:#111}
+.date-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start}
+.date-picker > input{grid-column:1;grid-row:1;min-width:0}
+.date-picker .date-mode{grid-column:2;grid-row:1;width:auto;padding:8px}
+.date-hint{grid-column:1/-1;font-size:11px;color:var(--tx2)}
+.date-clear{grid-column:1/-1;justify-self:start}
+@media(max-width:430px){.top-nav{padding:0 8px}.nav-actions{gap:3px}.nav-btn{padding:5px}.calendar-toggle{font-size:0}.calendar-toggle select{font-size:12px}}
+/* Date fields get a full row, so the BS picker is usable on narrow screens. */
+.date-fields { flex-wrap:wrap; }
+.date-fields > .form-group { flex:1 1 100%; }
+.bs-date-trigger{grid-column:1;grid-row:1;text-align:left;cursor:pointer;min-width:0}
+.bs-date-trigger::after{content:'▾';float:right}
+.bs-calendar{grid-column:1/-1;width:100%;padding:10px;border:1px solid var(--bdr);border-radius:8px;background:var(--card)}
+.bs-calendar-controls{display:grid;grid-template-columns:36px minmax(0,1fr) 90px 36px;gap:5px;align-items:center}
+.bs-calendar-controls .form-select{padding:6px 4px;min-width:0}
+.bs-nav,.bs-day{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bdr);border-radius:6px;cursor:pointer;min-height:36px}
+.bs-nav{font-size:20px}
+.bs-nav:disabled{opacity:.4;cursor:default}
+.bs-weekdays,.bs-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.bs-weekdays{font-size:11px;color:var(--tx2);margin:8px 0 4px}
+.bs-day[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:white;font-weight:700}
+.bs-day:hover{border-color:var(--primary)}

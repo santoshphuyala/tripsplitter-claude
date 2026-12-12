@@ -10,6 +10,7 @@
 <nav class="top-nav">
   <div><div class="nav-title">&#9992; TripSplit <span id="active-trip-name"></span></div></div>
   <div class="nav-actions">
+    <label class="calendar-toggle">Calendar <select id="calendar-mode" data-calendar-mode aria-label="Calendar system"><option>AD</option><option>BS</option></select></label>
     <button class="nav-btn" id="dark-toggle-btn" data-action="toggleDarkMode" title="Toggle dark mode">&#127769;</button>
     <button class="nav-btn" data-action="exportToExcel">&#128202; Export</button>
     <button class="nav-btn" data-action="open" data-modal="modal-backup">&#9729; Backup</button>
@@ -130,7 +131,7 @@
     <div class="modal-handle"></div>
     <div class="modal-title">New Trip</div>
     <div class="form-group"><label class="form-label" for="new-trip-name">Trip Name</label><input class="form-input" id="new-trip-name" placeholder="e.g. Bali 2025" /></div>
-    <div class="form-row">
+    <div class="form-row date-fields">
       <div class="form-group"><label class="form-label" for="new-trip-start">Start Date</label><input class="form-input" type="date" id="new-trip-start" /></div>
       <div class="form-group"><label class="form-label" for="new-trip-end">End Date</label><input class="form-input" type="date" id="new-trip-end" /></div>
     </div>
@@ -185,7 +186,7 @@
       <div class="form-group" style="flex:1"><label class="form-label" for="exp-currency">Currency</label><select class="form-select" id="exp-currency"></select></div>
     </div>
     <div id="conv-preview" aria-live="polite" hidden></div>
-    <div class="form-row">
+    <div class="form-row date-fields">
       <div class="form-group"><label class="form-label" for="exp-date">Date</label><input class="form-input" type="date" id="exp-date" /></div>
       <div class="form-group"><label class="form-label" for="exp-paidby">Paid by</label><select class="form-select" id="exp-paidby"></select></div>
     </div>
@@ -367,6 +368,9 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/bs-calendar-data.js"></script>
+<script src="js/bs-calendar.js"></script>
+<script src="js/date-picker.js"></script>
 <script src="js/ledger.js"></script>
 <script src="js/data.js"></script>
 <script src="js/storage.js"></script>
